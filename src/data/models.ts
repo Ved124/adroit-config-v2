@@ -83,7 +83,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "27 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "2.5 × 2.0 × 3.5 m",
-    "basePrice": 675000,
+    "basePrice": 800000,
     "components": [
 
       {
@@ -226,7 +226,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "27 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "2.5 × 2.0 × 3.5 m",
-    "basePrice": 775000,
+    "basePrice": 955000,
     "components": [
 
       {
@@ -373,7 +373,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "37 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "3.5 × 3.0 × 4.5 m",
-    "basePrice": 1165000,
+    "basePrice": 1275000,
     "components": [
 
       {
@@ -522,7 +522,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "37 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "3.5 × 3.0 × 4.5 m",
-    "basePrice": 2050000,
+    "basePrice": 1450000,
     "components": [
       {
         "category": "Extruder",
@@ -806,7 +806,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "70 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "6.1 × 6.0 × 6.5 m",
-    "basePrice": 3475000,
+    "basePrice": 3975000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -940,7 +940,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "35 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "4.0 × 3.5 × 5.0 m",
-    "basePrice": 1275000,
+    "basePrice": 1550000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -1040,7 +1040,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "52 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "4.5 × 4.0 × 5.5 m",
-    "basePrice": 2350000,
+    "basePrice": 3450000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -1147,7 +1147,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "75 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "5.5 × 4.5 × 6.5 m",
-    "basePrice": 5200000,
+    "basePrice": 5500000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -1247,7 +1247,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "125 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "7.5 × 6.5 × 8.5 m",
-    "basePrice": 8300000,
+    "basePrice": 9500000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -1352,7 +1352,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "40 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
     "overallDimensions": "3.0 × 3.0 × 4.5 m",
-    "basePrice": 1385000,
+    "basePrice": 1500000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -1486,7 +1486,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "40 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
     "overallDimensions": "3.0 × 3.0 × 4.5 m",
-    "basePrice": 1585000,
+    "basePrice": 1750000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -1640,7 +1640,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "58 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
     "overallDimensions": "3.5 × 3.5 × 5.0 m",
-    "basePrice": 1750000,
+    "basePrice": 2050000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -1792,7 +1792,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "58 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
     "overallDimensions": "3.5 × 3.5 × 5.0 m",
-    "basePrice": 1875000,
+    "basePrice": 2175000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -1944,7 +1944,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "58 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
     "overallDimensions": "4.0 × 4.0 × 5.5 m",
-    "basePrice": 1975000,
+    "basePrice": 2450000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -2096,7 +2096,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "72 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
     "overallDimensions": "4.5 × 4.0 × 6.0 m",
-    "basePrice": 3675000,
+    "basePrice": 4250000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -2256,7 +2256,7 @@ export const ALL_MODELS: MachineModel[] = [
     "totalConnectedLoadKw": "98 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
     "overallDimensions": "5.0 × 4.5 × 7.0 m",
-    "basePrice": 6925000,
+    "basePrice": 7625000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -3086,7 +3086,7 @@ export const ALL_MODELS: MachineModel[] = [
     "tensionControl": "TORQUE",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "family": "3 Layer",
-    "basePrice": 8151000,
+    "basePrice": 8351000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -3207,7 +3207,7 @@ export const ALL_MODELS: MachineModel[] = [
     "tensionControl": "TORQUE",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "family": "3 Layer",
-    "basePrice": 7651000,
+    "basePrice": 7851000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -4027,7 +4027,7 @@ export const ALL_MODELS: MachineModel[] = [
     "tensionControl": "LOADCELL",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "family": "3 Layer",
-    "basePrice": 13750000,
+    "basePrice": 14500000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -4248,7 +4248,7 @@ export const ALL_MODELS: MachineModel[] = [
     "tensionControl": "LOADCELL",
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "family": "3 Layer",
-    "basePrice": 21575000,
+    "basePrice": 22875000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -4363,7 +4363,7 @@ export const ALL_MODELS: MachineModel[] = [
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "15 m L x 8 m W x 12 m H",
     "family": "3 Layer",
-    "basePrice": 18451000,
+    "basePrice": 21251000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -4562,7 +4562,7 @@ export const ALL_MODELS: MachineModel[] = [
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "15 m L x 8 m W x 12 m H",
     "family": "3 Layer",
-    "basePrice": 19000000,
+    "basePrice": 20500000,
     "components": [
       {
         "category": "Electrical & Control Panel",
@@ -5151,7 +5151,7 @@ export const ALL_MODELS: MachineModel[] = [
     "specificPowerConsumption": "0.35 kW/KG/HR",
     "overallDimensions": "16 m L x 9 m W x 14 m H",
     "family": "3 Layer",
-    "basePrice": 26045000,
+    "basePrice": 27550000,
     "components": [
       {
         "category": "Electrical & Control Panel",

@@ -2884,32 +2884,6 @@ export function ConfigProvider({ children }) {
     }
   }
 
-  // NEW: Automatically load from URL parameter if present
-  useEffect(() => {
-    if (typeof window === "undefined" || !router.isReady) return;
-    const loadUrl = router.query.loadUrl;
-    if (loadUrl) {
-      const fetchAndApply = async () => {
-        const loadingToast = toast.push({ title: "Loading configuration...", variant: "loading", persist: true });
-        try {
-          const res = await fetch(loadUrl);
-          const text = await res.text();
-          const file = new File([text], "CRM_Quote.json", { type: "application/json" });
-          const fakeEvent = { target: { files: [file], value: "" } };
-          await importJsonFile(fakeEvent);
-          toast.dismiss(loadingToast);
-        } catch (e) {
-          console.error("Failed to load from URL", e);
-          toast.dismiss(loadingToast);
-          toast.push({ title: "Error", description: "Failed to load Quote from CRM", variant: "error" });
-        }
-      };
-      fetchAndApply();
-      // Clear URL parameter so it doesn't trigger again on refresh
-      router.replace(router.pathname, undefined, { shallow: true });
-    }
-  }, [router.isReady, router.query.loadUrl]);
-
   // -------------------------------------------------------------
   // 5. Upload to API
 

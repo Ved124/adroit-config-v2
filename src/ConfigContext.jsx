@@ -32,6 +32,7 @@ import { EXTRUDER_ADDONS } from "./data/extruderAddons";
 import { BIMETALLIC_BASE, BIMETALLIC_PRICES } from "./data/bimetallic";
 import { DIE_ADDONS } from "./data/dieAddons";
 import { resolveTechDesc, resolveScopeDesc, toTechRows } from "./utils/mergeCatalogItem";
+import { isIncludedUpgrade } from "./utils/includedUpgrades";
 import { EXPORT_PRICE_MARKUP } from "./lib/pricing";
 
 import { Modal } from "../components/ui/Modal"; // ← keep your existing Modal
@@ -44,7 +45,7 @@ import { createRoot } from "react-dom/client";
 import { AdroitQuotation } from "./components/quotation/AdroitQuotation";
 import { KioskFlyer } from "./components/quotation/KioskFlyer";
 import { generateNextQuotationRef } from './utils/quotationGenerator';
-import { generateScopeDesc, generateWinder, generateSecondaryNip } from "./utils/generateScopeDesc";
+import { generateScopeDesc, generateWinder, generateSecondaryNip, MONO_ABA_TOWER_DESC } from "./utils/generateScopeDesc";
 
 export const ConfigContext = createContext(null);
 
@@ -1995,9 +1996,9 @@ export function ConfigProvider({ children }) {
       
       let isHidden = isBimetallic || isLoadcell || isGrandTotal || isDieRotation || isLeverScreenChanger;
       if (machineType === "mono" || machineType === "aba") {
-        if (isDieRotation) {
-          isHidden = false;
-        }
+        // Mono/ABA: bimetallic, loadcell, lever screen changer, die rotation and the
+        // back to back winder are all priced into the basic machine (see includedUpgrades.js).
+        isHidden = isGrandTotal || isIncludedUpgrade(item, machineType);
       }
 
       const base = (item.price || 0) * (item.qty || 1);
@@ -2068,7 +2069,7 @@ export function ConfigProvider({ children }) {
         afterDiscount
       }
     };
-  }, [selected, selectedAddons, markup, discount, presetBasePrice, customer.region, conversionRate]);
+  }, [selected, selectedAddons, markup, discount, presetBasePrice, customer.region, conversionRate, machineType]);
 
   // Generate a quotation reference number similar to your proposals
   function generateQuotationRef() {
@@ -2118,20 +2119,6 @@ export function ConfigProvider({ children }) {
 
     let preProcessedSelected = processedSelected || [];
     let preSelectedAddons = selectedAddons || [];
-    if (machineType === "mono") {
-      preProcessedSelected = preProcessedSelected.filter(item => {
-        if (!item) return false;
-        const n = (item.name || "").toLowerCase();
-        const c = (item.category || "").toLowerCase();
-        return !(n.includes("tower") || c.includes("tower") || n.includes("platform") || c.includes("platform"));
-      });
-      preSelectedAddons = preSelectedAddons.filter(item => {
-        if (!item) return false;
-        const n = (item.name || "").toLowerCase();
-        const c = (item.category || "").toLowerCase();
-        return !(n.includes("tower") || c.includes("tower") || n.includes("platform") || c.includes("platform"));
-      });
-    }
 
     const selectedScopeItems = preProcessedSelected
       .filter(item => item && item.name)
@@ -2222,6 +2209,9 @@ export function ConfigProvider({ children }) {
     const winderTowerAddonsRaw = preSelectedAddons.filter(item => {
       if (!item || !item.name) return false;
       if (item.id === "winder-manual-back-to-back-dynamic") return false;
+      // Mono/ABA included upgrades (e.g. air shaft) modify the basic winder line instead
+      // of appearing as their own scope item.
+      if (isIncludedUpgrade(item, machineType)) return false;
       // IBC chiller cards are optional-equipment-only — never include in scope of supply
       if (item.id === "chiller-ibc-dynamic" || item.id === "chiller-ibc-water-dynamic") return false;
       const n = item.name.toLowerCase();
@@ -2291,7 +2281,7 @@ export function ConfigProvider({ children }) {
 
     const staticItems = [
       { name: "Idler Rollers", qty: 1, desc: "Aluminum Idler rollers as per layout drawing." },
-      !hasSelectedTower && { name: "Tower Structure", qty: 1, desc: "Tower Structure to support bubble stabilizing basket, haul-off, etc." },
+      !hasSelectedTower && { name: "Tower Structure", qty: 1, desc: (machineType === "aba" || machineType === "mono") ? MONO_ABA_TOWER_DESC : "Tower Structure to support bubble stabilizing basket, haul-off, etc." },
       (machineType === "aba" || machineType === "mono") && !hasSelectedCF && !hasHaulOffItem && {
         name: "Main Nip and Collapsing Frame", qty: 1, category: "Collapsing Frame", desc: "Main Nip with AC Drive. Side mounted PBT rollers to collapse the layflat bubble."
       },
@@ -2484,11 +2474,9 @@ export function ConfigProvider({ children }) {
         }
 
         if (machineType === "mono" || machineType === "aba") {
-          // Die rotation is now a genuine, customer-chosen optional addon for
-          // mono/ABA (no longer pre-included in the preset) — list it like
-          // any other optional equipment instead of hiding it.
-          if (a.id === "winder-manual-back-to-back-dynamic") return true;
-          return !isBimetallic && !isLoadcell && !isGrandTotal && !isLeverScreenChanger;
+          // Included upgrades (die rotation, back to back winder, bimetallic, loadcell,
+          // lever screen changer) are part of the basic machine, not optional equipment.
+          return !isGrandTotal && !isIncludedUpgrade(a, machineType);
         }
 
         return !isBimetallic && !isLoadcell && !isGrandTotal && !isDieRotation && !isLeverScreenChanger && a.id !== "winder-manual-back-to-back-dynamic";

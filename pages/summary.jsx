@@ -14,6 +14,7 @@ import { Modal } from '../components/ui/Modal';
 import { QRCodeSVG } from 'qrcode.react';
 import { useToast } from '../components/ui/Toast';
 import { normalizeWhatsAppPhone } from '../src/utils/whatsapp';
+import { isIncludedUpgrade } from '../src/utils/includedUpgrades';
 
 // Module-level cache for heavy client-side libraries to avoid ChunkLoadErrors in Next.js dev server hot-reloads
 let html2canvasModule = null;
@@ -187,21 +188,6 @@ function buildProposalData({
   rate = 1,
   quotationDate = null,
 } = {}) {
-  if (machineType === "mono") {
-    selected = (selected || []).filter(item => {
-      if (!item) return false;
-      const n = (item.name || "").toLowerCase();
-      const c = (item.category || "").toLowerCase();
-      return !(n.includes("tower") || c.includes("tower") || n.includes("platform") || c.includes("platform"));
-    });
-    selectedAddons = (selectedAddons || []).filter(item => {
-      if (!item) return false;
-      const n = (item.name || "").toLowerCase();
-      const c = (item.category || "").toLowerCase();
-      return !(n.includes("tower") || c.includes("tower") || n.includes("platform") || c.includes("platform"));
-    });
-  }
-
   const SERIES = { mono: "Monolayer", aba: "ABA", "3layer": "3 Layer", "5layer": "5 Layer" };
   const TYPE_NAMES = {
     mono: "MONOLAYER BLOWN FILM LINE",
@@ -280,10 +266,14 @@ function buildProposalData({
     const isGrandTotal = item.id === "grand-total-line";
     if (isGrandTotal) return false;
 
+    // Mono/ABA: bimetallic, loadcell, lever screen changer, die rotation and the back
+    // to back winder are folded into the basic machine (scope + price), never listed
+    // as optional equipment.
+    if (isIncludedUpgrade(item, machineType)) return false;
+
     // Die rotation is pre-included (price 0) on a couple of 3-layer presets
     // (e.g. INNOFLEX-1370 DR) — not a genuine optional extra there, so keep
-    // it out of the Optional Equipment table for those. For mono/ABA it's
-    // now a genuine customer-chosen addon with a real price, so list it.
+    // it out of the Optional Equipment table for those.
     if (item.id === "die-rotation-addon" && machineType !== "mono" && machineType !== "aba") return false;
 
     const isMixer = item.id === "mixer-dynamic" || item.id === "mixer-dryer-dynamic";
@@ -1358,7 +1348,7 @@ function buildProposalData({
     electricals: {
       totalConnectedLoad: m?.totalConnectedLoadKw || m?.totalConnectedLoad || null,
       tower_desc: machineType === "aba"
-        ? "Tower structure with idler rollers to support and mount bubble cage, collapsing frame,\nHauloff etc. Beams will be provided at Bubble Cage for lifting the die parts."
+        ? "Tower structure with idler rollers to support and mount bubble cage, collapsing frame and main nip. Beams will be provided at Bubble Cage for lifting the die parts."
         : undefined,
     },
 
@@ -1561,11 +1551,10 @@ export default function SummaryPage() {
     }
 
     if (machineType === "mono" || machineType === "aba") {
-      // Die rotation is now a genuine, customer-chosen optional addon for
-      // mono/ABA — list it like any other optional equipment instead of
-      // hiding it (it's no longer pre-included in the preset).
+      // Included upgrades (die rotation, back to back winder, bimetallic, loadcell,
+      // lever screen changer) live in the basic machine, not the optional table.
       if (isGrandTotal) return false;
-      return true;
+      return !isIncludedUpgrade(item, machineType);
     }
 
     return (!isWinderTower || isTrim) && !isBimetallic && !isLoadcell && !isGrandTotal && !isDieRotation;

@@ -592,7 +592,17 @@ function generateElectricalPanel(item) {
   return `Complete extrusion controls on main panel with Cold start protection. Control Syst4em: ${control}.`;
 }
 
-function generateTower(item) {
+// Tower statement for mono/ABA lines (no oscillating haul-off / secondary nip, just the main nip).
+export const MONO_ABA_TOWER_DESC = "Tower Structure to support and mount Bubble stabilizing Basket, Collapsing Frame and Main Nip.";
+
+function generateTower(item, machineModel = null) {
+  // Mono and ABA lines have no oscillating haul-off or secondary nip — just the main nip.
+  // Their towers are the dedicated tower-mono-dynamic / tower-aba-dynamic components.
+  const id = item?.id || "";
+  const mt = machineModel?.machineType;
+  if (id === "tower-mono-dynamic" || id === "tower-aba-dynamic" || mt === "mono" || mt === "aba") {
+    return MONO_ABA_TOWER_DESC;
+  }
   return `Tower Structure to support and mount Bubble stabilizing Basket, Collapsing Frame, Oscillating Haul Off, Secondary Nip etc.`;
 }
 
@@ -612,7 +622,7 @@ const GENERATORS = {
   "Haul-Off": (item, allSelected, machineModel) => generateHaulOff(item, machineModel),
   "Main Nip": (item) => generateMainNip(item),
   Winder: (item, allSelected, machineModel, selectedAddons) => generateWinder(item, machineModel, { selectedAddons }),
-  "Tower / Platform": (item) => generateTower(item),
+  "Tower / Platform": (item, allSelected, machineModel) => generateTower(item, machineModel),
   "Electrical & Control Panel": (item) => generateElectricalPanel(item),
   IBC: (item) => generateIBC(item),
 };
@@ -676,7 +686,7 @@ function computeBaseScopeDesc(item, allSelected, machineModel, selectedAddons) {
       return generateSecondaryNip(item, machineModel);
     }
     if (nameLc.includes("tower") || nameLc.includes("platform")) {
-      return generateTower(item);
+      return generateTower(item, machineModel);
     }
     if (nameLc.includes("panel") || nameLc.includes("electrical")) {
       return generateElectricalPanel(item);
@@ -751,7 +761,10 @@ function applyAddonEffects(desc, item, selectedAddons) {
       desc = desc
         .replace(/\bOne Surface Winders?\b/gi, "One Back to Back Surface Winder")
         .replace(/\bSingle Surface Winders?\b/gi, "One Back to Back Surface Winder")
-        .replace(/\b0?2\s*nos\.?\s*-/gi, "04 nos.-");
+        .replace(/\b0?2\s*nos\.?\s*-/gi, "04 nos.-")
+        // ABA presets phrase it as `3" mechanical Shaft – 02 Nos.` — single surface is 02
+        // shafts, back to back is 04
+        .replace(/(–\s*)0?2(\s*Nos\b)/gi, "$104$2");
     }
   }
 

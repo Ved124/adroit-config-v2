@@ -516,7 +516,7 @@ export const ALL_MODELS: MachineModel[] = [
     "airRingBlowerRating": "3 HP",
     "mainNipLineSpeed": "6–60 MPM",
     "mainNipDrive": "1 HP",
-    "winderType": "Dual Surface Winder",
+    "winderType": "Single Manual",
     "winderDrive": "0.5 HP",
     "totalHeatingLoadKw": "14",
     "totalConnectedLoadKw": "37 KW",
@@ -627,13 +627,13 @@ export const ALL_MODELS: MachineModel[] = [
         "id": "winder-single-surface-only-dynamic",
         "qty": 1,
         "metadata": {
-          "customName": "Dual Surface Winder - 850 mm",
-          "scopeDesc": "Dual Surface Winder of 850 mm film width. Manual roll change over mechanism, 04 nos.- 3\" Mechanical shaft, bow roller, 0.5 HP AC Motor and Drive.",
+          "customName": "Single Surface Winder - 850 mm",
+          "scopeDesc": "One Surface Winder of 850 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 0.5 HP AC Motor and Drive.",
           "techDesc": {
             "Roll diameter": "300 mm diameter or 100 kg weight in single up Which ever reaches first. Bow roller prior to drum roller for wrinkle free winding.",
             "Surface winder drive": "0.5 HP AC motor with torque drive.",
             "Tension control": "Through Torque mode.",
-            "Winder Type": "Dual Surface type."
+            "Winder Type": "Single Surface type."
           }
         }
       },
@@ -767,7 +767,7 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "customName": "Single Surface Winder - 1000 mm",
-          "scopeDesc": "One Surface Winder of 1000 mm film width. Manual roll change over mechanism, 04 nos.- 3\" Mechanical shaft, bow roller, 1 HP AC Motor and Drive.",
+          "scopeDesc": "One Surface Winder of 1000 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 1 HP AC Motor and Drive.",
           "techDesc": {
             "Additional Nip": "hidden",
             "Edge slit assembly": "hidden",
@@ -903,7 +903,7 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "customName": "Single Surface Winder - 1250 mm",
-          "scopeDesc": "One Surface Winder of 1250 mm film width. Manual roll change over mechanism, 04 nos.- 3\" Mechanical shaft, bow roller, 2 HP AC Motor and Drive.",
+          "scopeDesc": "One Surface Winder of 1250 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 2 HP AC Motor and Drive.",
           "techDesc": {
             "Additional Nip": "hidden",
             "Edge slit assembly": "hidden",
@@ -1007,7 +1007,7 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "customName": "Single Surface Winder - 1000 mm",
-          "scopeDesc": "One Surface Winder of 1000 mm film width. Manual roll change over mechanism, 04 nos.- 3\" Mechanical shaft, bow roller, 2 HP AC Motor and Drive.",
+          "scopeDesc": "One Surface Winder of 1000 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 2 HP AC Motor and Drive.",
           "techDesc": {
             "Roll diameter": "300 mm diameter or 100 kg weight in single up Which ever reaches first.\nBow roller prior to drum roller for wrinkle free winding.",
             "Surface winder drive": "2 HP AC motor with variable frequency drive.",
@@ -1114,7 +1114,7 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "customName": "Single Surface Winder - 1250 mm",
-          "scopeDesc": "One Surface Winder of 1250 mm film width. Manual roll change over mechanism, 04 nos.- 3\" Mechanical shaft, bow roller, 2 HP AC Motor and Drive.",
+          "scopeDesc": "One Surface Winder of 1250 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 2 HP AC Motor and Drive.",
           "techDesc": {
             "Roll diameter": "500 mm diameter or 350 kg weight in single up Which ever reaches first.\nBow roller prior to drum roller for wrinkle free winding.",
             "Surface winder drive": "2 HP AC motor with variable frequency drive.",
@@ -1214,7 +1214,7 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "customName": "Single Surface Winder - 1800 mm",
-          "scopeDesc": "One Surface Winder of 1800 mm film width. Manual roll change over mechanism, 04 nos.- 3\" Mechanical shaft, bow roller, 3 HP AC Motor and Drive.",
+          "scopeDesc": "One Surface Winder of 1800 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 3 HP AC Motor and Drive.",
           "techDesc": {
             "Roll diameter": "600 mm diameter or 450 kg weight in single up Which ever reaches first.\nBow roller prior to drum roller for wrinkle free winding.",
             "Surface winder drive": "3 HP AC motor with variable frequency drive.",
@@ -1321,7 +1321,7 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "customName": "Single Surface Winder - 2800 mm",
-          "scopeDesc": "One Surface Winder of 2800 mm film width. Manual roll change over mechanism, 04 nos.- 3\" Mechanical shaft, bow roller, 5 HP AC Motor and Drive.",
+          "scopeDesc": "One Surface Winder of 2800 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 5 HP AC Motor and Drive.",
           "techDesc": {
             "Roll diameter": "600 mm diameter or 450 kg weight in single up Which ever reaches first.\nBow roller prior to drum roller for wrinkle free winding.",
             "Surface winder drive": "5 HP AC motor with variable frequency drive.",
@@ -1761,7 +1761,7 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "customName": "Single Surface Winder - 750 mm",
-          "scopeDesc": "Single Surface Winders of 750 mm film width. 3\" mechanical Shaft – 04 Nos.",
+          "scopeDesc": "Single Surface Winders of 750 mm film width. 3\" mechanical Shaft – 02 Nos.",
           "techDesc": {
             "Surface winder drive": "1 HP AC motor with variable frequency drive.",
             "Tension control": "Through Torque mode.",
@@ -1910,14 +1910,14 @@ export const ALL_MODELS: MachineModel[] = [
         "id": "winder-single-surface-only-dynamic",
         "qty": 1,
         "metadata": {
-          "customName": "Dual Surface Winder - 850 mm",
-          "scopeDesc": "Back to Back Surface Winders of 850 mm film width. 3\" mechanical Shaft – 04 Nos.",
+          "customName": "Single Surface Winder - 850 mm",
+          "scopeDesc": "Single Surface Winders of 850 mm film width. 3\" mechanical Shaft – 02 Nos.",
           "techDesc": {
             "Roll diameter": "hidden",
             "Surface winder drive": "0.5 HP Torque motor with variable frequency drive.",
             "Tension control ": "hidden",
             "Tension control": "Through Torque mode.",
-            "Winder Type": "Dual Surface type."
+            "Winder Type": "Single Surface type."
           }
         }
       }
@@ -2219,7 +2219,7 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "customName": "Single Surface Winder - 1250 mm",
-          "scopeDesc": "One Surface Winder of 1250 mm film width. Manual roll change over mechanism, Manual length counter, 4 nos.- 3\" mechanical shaft, bow roller, 2 HP AC Motor and Drive.",
+          "scopeDesc": "One Surface Winder of 1250 mm film width. Manual roll change over mechanism, Manual length counter, 02 nos.- 3\" mechanical shaft, bow roller, 2 HP AC Motor and Drive.",
           "techDesc": {
             "Nip roller width": "hidden",
             "Nip roller drive": "hidden",

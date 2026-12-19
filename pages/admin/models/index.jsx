@@ -134,7 +134,7 @@ export default function ModelsList() {
                   >
                     <div>
                       <div style={{ fontWeight: 700, fontSize: "14px", color: "#0f172a" }}>{m.label || m.code}</div>
-                      <div style={{ fontSize: "12px", color: "#94a3b8" }}>{m.code}</div>
+                      <div style={{ fontSize: "12px", color: "#94a3b8" }}>{m.code}{m.retired ? " · hidden from new quotes, kept for older quotes" : ""}</div>
                     </div>
                     <div style={{ display: "flex", gap: "8px" }}>
                       <Link

@@ -230,29 +230,31 @@ function CoverPage({ machine, customer }) {
     const mixerModelCode = machine?.code || "";
 
     const fullName = isMixer ? mixerFullName : (machine?.fullName || nameMap[type] || "THREE LAYER CO-EXTRUSION BLOWN FILM LINE");
-    const seriesName = isMixer ? "Adroit" : (seriesMap[type] || "Innoflex");
     const modelCode = isMixer ? mixerModelCode : (machine?.code || "");
+    // Ecoflex is its own 3-layer series; the model line says which one this is.
+    const seriesName = isMixer ? "Adroit" : (/^ecoflex/i.test(modelCode) ? "Ecoflex" : (seriesMap[type] || "Innoflex"));
     const company = (customer?.company || "").toUpperCase();
     const customerName = (customer?.name || "").toUpperCase();
     const city = (customer?.city || "").toUpperCase();
 
-    // coverImage: passed as "/images/machines/5 layer.png" etc. from buildProposalData()
+    // coverImage: passed as "/images/machines/3layer_obc.png" etc. from buildProposalData()
     // The img tag has onError so broken paths just disappear — placeholder shows instead.
-    const coverImg = machine?.coverImage || `/images/machines/5 layer.png`;
+    const coverImg = machine?.coverImage || `/images/machines/3layer_obc.png`;
 
     return (
         <Page>
+          {/* The machine pictures are trimmed to the machine itself, so the picture takes the full width and
+              its own height; the picture and the title block are then centred together on the page. */}
+          <div style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "center" }}>
             {/* ── Machine photo box ──────────────────────────────────────── */}
             <div style={{
-                width: "98%",
-                height: "650px",
+                width: "100%",
                 boxSizing: "border-box",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 overflow: "hidden",
-                marginBottom: "0px",
-                marginTop: "30px",
+                marginBottom: "26px",
             }}>
                 <img
                     src={coverImg}
@@ -260,7 +262,8 @@ function CoverPage({ machine, customer }) {
                     crossOrigin="anonymous"
                     style={{
                         width: "100%",
-                        height: "100%",
+                        height: "auto",
+                        maxHeight: "690px",
                         objectFit: "contain",
                         display: "block",
                     }}
@@ -275,7 +278,7 @@ function CoverPage({ machine, customer }) {
                 <div className="img-placeholder" style={{
                     display: "none",
                     width: "100%",
-                    height: "100%",
+                    height: "420px",
                     alignItems: "center",
                     justifyContent: "center",
                     color: "#aaa",
@@ -285,7 +288,7 @@ function CoverPage({ machine, customer }) {
                 }}>
                     [Machine Image]
                 </div>
-            </div><br />
+            </div>
 
             {/* ── Blue rule ──────────────────────────────────────────────── */}
             {/* <div style={{ height: "2px", backgroundColor: BLUE, margin: "12px 0 16px 0" }} /> <br /> */}
@@ -332,7 +335,8 @@ function CoverPage({ machine, customer }) {
                         letterSpacing: "0.5px",
                         marginBottom: "12px",
                     }}>
-                        {isMixer ? `MODEL : ${modelCode}` : `MODEL : ${seriesName}_${modelCode}`}
+                        {/* New model lines already start with the series name. */}
+                        {isMixer || modelCode.startsWith(`${seriesName}_`) ? `MODEL : ${modelCode}` : `MODEL : ${seriesName}_${modelCode}`}
                     </div>
                 )}
 
@@ -361,6 +365,7 @@ function CoverPage({ machine, customer }) {
                     </div>
                 )}
             </div>
+          </div>
         </Page>
     );
 }
@@ -661,7 +666,7 @@ function PerformancePage({ perf, machineType }) {
 
             <div style={{ marginBottom: "10px" }}>
                 <SpecRow label="Product to be made" value={p.product || "High Quality Blown Film"} />
-                <SpecRow label={(machineType === 'mono' || machineType === 'aba') ? `Max Output in kg/hr (${p.diameterMm || "die"})` : `Max Output in kg/hr (${p.diameterMm || "die"})\n80% LL + 20% LD`} value={p.max_output || "—"} shaded />
+                <SpecRow label={(machineType === 'mono' || machineType === 'aba') ? (p.diameterMm ? `Max Output in kg/hr (${p.diameterMm})` : "Max Output in kg/hr") : `Max Output in kg/hr (${p.diameterMm || "die"})\n80% LL + 20% LD`} value={p.max_output || "—"} shaded />
                 <SpecRow label="Lay-flat Width(mm)" value={p.layflat_width || "—"} />
                 <SpecRow label="Film Thickness Range" value={p.thickness_range || "20 – 150 micron"} shaded />
                 <SpecRow label="Thickness Variation" value={"+/- 8% above 40 micron and +/- 10% upto 40 micron, or +/- 4 micron whichever is higher, over 90% film periphery."} />
@@ -772,6 +777,8 @@ function ComponentPage({ item }) {
 // ─── ELECTRICALS + TOWER + ITEMS NOT INCLUDED ─────────────────────────────────
 function ElectricalsPage({ electricals, machineType }) {
     const e = electricals || {};
+    // Mono and ABA lines have only a main nip — no haul-off — so that electricals row is not listed for them
+    const noHaulOff = machineType === 'mono' || machineType === 'aba';
     return (
         <Page>
             <SectionTitle style={{ marginTop: "4px" }}>ELECTRICALS</SectionTitle>
@@ -781,10 +788,10 @@ function ElectricalsPage({ electricals, machineType }) {
                 <SpecRow label="Switch Gear" value="Schneider or equivalent make." />
                 <SpecRow label="Temperature Controllers" value="Fuji or equivalent make with +/- 1 deg. accuracy." shaded />
                 <SpecRow label="Drives" value="Delta or equivalent variable frequency drives." />
-                <SpecRow label="Haul-Off" value="PLC based operation." shaded />
-                <SpecRow label="Total connected Load" value={e.totalConnectedLoad ? `${e.totalConnectedLoad}.` : "108 KW."} />
-                <SpecRow label="Power Supply" value="415 V, 50 Hz, with N" shaded />
-                <SpecRow label="Voltage Fluctuation" value="+ /- 5%" noBorder />
+                {!noHaulOff && <SpecRow label="Haul-Off" value="PLC based operation." shaded />}
+                <SpecRow label="Total connected Load" value={e.totalConnectedLoad ? `${e.totalConnectedLoad}.` : "108 KW."} shaded={noHaulOff} />
+                <SpecRow label="Power Supply" value="415 V, 50 Hz, with N" shaded={!noHaulOff} />
+                <SpecRow label="Voltage Fluctuation" value="+ /- 5%" shaded={noHaulOff} noBorder />
             </div><br />
             <SectionTitle>
                 Water — Treated / Soft Water

@@ -1,5 +1,6 @@
 // src/utils/generateScopeDesc.js
 import { resolveTechDesc } from "./mergeCatalogItem";
+import { isIbcMachine } from "./ibcLine";
 // ─────────────────────────────────────────────────────────────────────────────
 // Hybrid Scope-of-Supply description generator.
 //
@@ -90,10 +91,23 @@ function generateExtruder(firstItem, allSelected, machineModel, selectedAddons =
     return best;
   }
 
+  // 2026 line-up records rate screw motors in kW; older ones in HP.
+  const useKw = machineModel && machineModel.motorUnit === "kW";
+  const ratingParts = String((machineModel && machineModel.extruderMotorRating) || "").split("/").map(s => s.trim());
+  const screwParts = String((machineModel && machineModel.screwDiameter) || "").split("/").map(s => parseInt(s, 10));
+
   // Motor HP — extract digits from "Main Drive" or "Drive" tech field
   const allDrives = extruders
     .map((ext, idx) => {
       const driveStr = td(ext, "main drive", "drive") || "";
+      if (useKw) {
+        // Screw sizes are read from the model by position, so motors must be too.
+        if (screwParts.length === totalQty && ratingParts.length === totalQty) return ratingParts[idx];
+        const own = driveStr.match(/(\d+(?:\.\d+)?)\s*kW/i);
+        if (own) return own[1];
+        const at = screwParts.indexOf(parseInt(ext.size || ext.sizeMm, 10));
+        return at >= 0 ? ratingParts[at] : null;
+      }
       // Prefer HP match, then kW (converted to HP)
       const hpMatch = driveStr.match(/(\d+(?:\.\d+)?)\s*HP/i);
       if (hpMatch) return hpMatch[1];
@@ -215,7 +229,7 @@ function generateExtruder(firstItem, allSelected, machineModel, selectedAddons =
     ` and L/D ratio of ${ld}` +
     `, ${materialLine}, Ceramic Heater` +
     (driveStr
-      ? `, ${driveStr} HP AC Motor & AC variable frequency Drive`
+      ? `, ${driveStr} ${useKw ? "kW" : "HP"} AC Motor & AC variable frequency Drive`
       : "") +
     `.`;
 
@@ -273,7 +287,7 @@ function generateDieHead(item, machineModel, selectedAddons = []) {
   const isIbc = name.toLowerCase().includes("ibc") || (item.id || "").toLowerCase().includes("ibc");
   const ibcSuffix = isIbc ? " and IBC provision" : "";
 
-  const isRotationModel = machineModel && ((machineModel.code || "").toLowerCase().includes("dr") || (machineModel.label || "").toLowerCase().includes("dr"));
+  const isRotationModel = machineModel && ((machineModel.code || "").toLowerCase().includes("dr") || (machineModel.label || "").toLowerCase().includes("dr") || (machineModel.code || "").includes("ⓓ"));
   const hasDieRotationAddon = (selectedAddons || []).some(a => a.id === "die-rotation-addon");
   const isRotation = item.isRotationSelected || name.toLowerCase().includes("rotation") || (item.id || "").toLowerCase().includes("-dr") || (item.id || "").includes("dr-") || isRotationModel || hasDieRotationAddon;
   const rotationSuffix = isRotation ? " Die with Rotation." : "";
@@ -440,7 +454,9 @@ function generateHaulOff(item, machineModel) {
     : `${numWord(qty)} Haul Off.`;
 
   const lineSpeedFromTech = td(item, "line speed");
-  const lineSpeed = lineSpeedFromTech || (machineModel ? machineModel.mainNipLineSpeed : "") || "";
+  // 3-layer scope lines have never carried the line speed (it is on the haul-off spec page), so the
+  // model's line speed is not added here even now that every 3-layer record has one.
+  const lineSpeed = lineSpeedFromTech || (machineModel && machineModel.machineType !== "3layer" ? machineModel.mainNipLineSpeed : "") || "";
   const speedSuffix = lineSpeed ? ` Linespeed is ${lineSpeed}.` : "";
 
   return (
@@ -456,7 +472,7 @@ function generateHaulOff(item, machineModel) {
  * @param {object} [options]
  * @param {boolean} [options.includeNipPrefix=true] 
  */
-export function generateWinder(item, machineModel = null, { includeNipPrefix = true, selectedAddons = [] } = {}) {
+export function generateWinder(item, machineModel = null, { includeNipPrefix = true, selectedAddons = [], isIbc = false } = {}) {
   const qty = item.qty || 1;
   const variant = item.variant || "";
   const nameLc = (item.name || "").toLowerCase();
@@ -520,7 +536,9 @@ export function generateWinder(item, machineModel = null, { includeNipPrefix = t
   const prefix = "";
 
   const hasLoadcell = (selectedAddons || []).some(a => a.id === "addon-loadcell-tension");
-  const isIBC = (machineModel?.name || "").toLowerCase().includes("ibc") || (item.name || "").toLowerCase().includes("ibc");
+  // IBC lines always run the winder on a loadcell. The caller passes the line's IBC flag;
+  // the model and add-ons are checked here too for callers that only have those.
+  const isIBC = isIbc || isIbcMachine({ model: machineModel }) || (item.name || "").toLowerCase().includes("ibc");
 
   const tensionStr = (hasLoadcell || isIBC) ? "automatic tension control through Loadcell" : "tension control through Torque";
 

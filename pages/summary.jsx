@@ -14,7 +14,11 @@ import { Modal } from '../components/ui/Modal';
 import { QRCodeSVG } from 'qrcode.react';
 import { useToast } from '../components/ui/Toast';
 import { normalizeWhatsAppPhone } from '../src/utils/whatsapp';
+import { isIbcLine as detectIbcLine, isIbcMachine as detectIbcMachine } from "../src/utils/ibcLine";
 import { isIncludedUpgrade } from '../src/utils/includedUpgrades';
+import {
+  isLineupModel, isInchWidth, layflatGap, refLetter, lineupModelLine, extruderKw, AIR_SHAFT_3LAYER_ID,
+} from '../src/data/lineup2026';
 
 // Module-level cache for heavy client-side libraries to avoid ChunkLoadErrors in Next.js dev server hot-reloads
 let html2canvasModule = null;
@@ -114,12 +118,16 @@ function buildMachineCode({ machineType, currentMachineModel, selectedMachineMod
     if (ordered.length > 0) screwStr = ordered.join("*");
   }
 
+  if (isLineupModel(currentMachineModel)) {
+    return lineupModelLine(currentMachineModel, screwStr);
+  }
+
   const roller = (customRollerWidth || "").replace(/[^\d]/g, '');
   let code = roller || presetLabel || seriesBase;
   
   if (machineType === "mono" || machineType === "aba") {
     if (roller) {
-      code = `${roller}"`;
+      code = isInchWidth(Number(roller)) ? `${roller}"` : roller;
     }
     if (screwStr) {
       code += `_${screwStr}mm`;
@@ -141,7 +149,7 @@ function getMachineHeading(machineType, customer, currentMachineModel) {
     familyLabel = "Monolayer";
   } else if (modelLabel.toUpperCase().startsWith("DUOFLEX")) {
     familyLabel = "ABA";
-  } else if (modelLabel.toUpperCase().startsWith("INNOFLEX")) {
+  } else if (/^(INNOFLEX|ECOFLEX)/.test(modelLabel.toUpperCase())) {
     familyLabel = "3 Layer";
   } else {
     // 2. Fallback to machineType
@@ -168,6 +176,16 @@ function getMachineHeading(machineType, customer, currentMachineModel) {
   return text;
 }
 
+// Mono/ABA spec pages: lines that are deliberately not printed (agreed final layout). Only the printed
+// spec rows are filtered — scope-of-supply text is generated from the untouched item, so it is unaffected.
+// (Module level on purpose: fillTechDesc is first called while the optional-equipment rows are built.)
+const MONO_ABA_HIDDEN_SPEC_LINES = {
+  "air ring": ["design", "cooling"],
+  "winder": ["maximum web width"],
+  "bubble cage": ["cage size"],
+  "main nip": ["idler rollers"], // the idler rollers line is printed on the Tower page only
+};
+
 // ─── buildProposalData ────────────────────────────────────────────────────────
 /**
  * Single function that assembles all proposal data from live context.
@@ -188,6 +206,9 @@ function buildProposalData({
   rate = 1,
   quotationDate = null,
 } = {}) {
+  // One IBC decision for the whole proposal (tension wording, die provision row, cover picture).
+  const isIbcLine = detectIbcLine({ model: currentMachineModel, selected, selectedAddons, customer, label: selectedMachineModelLabel });
+  const isIbcMachine = detectIbcMachine({ model: currentMachineModel, customer, label: selectedMachineModelLabel });
   const SERIES = { mono: "Monolayer", aba: "ABA", "3layer": "3 Layer", "5layer": "5 Layer" };
   const TYPE_NAMES = {
     mono: "MONOLAYER BLOWN FILM LINE",
@@ -215,7 +236,7 @@ function buildProposalData({
   } else if (modelCap.includes("DUOFLEX")) {
     displaySeries = "ABA";
     displayType = TYPE_NAMES.aba;
-  } else if (modelCap.includes("INNOFLEX")) {
+  } else if (modelCap.includes("INNOFLEX") || modelCap.includes("ECOFLEX")) {
     displaySeries = "3 Layer";
     displayType = TYPE_NAMES["3layer"];
     displayProduct = PRODUCTS["3layer"];
@@ -252,7 +273,7 @@ function buildProposalData({
   const winderTowerAddonsRaw = selectedAddonsSafe.filter(item => {
     if (!item || !item.name) return false;
     if (item.id === "winder-manual-back-to-back-dynamic") return false;
-    if (item.id === "addon-air-shaft-dynamic") return false;
+    if (item.id === "addon-air-shaft-dynamic" || item.id === AIR_SHAFT_3LAYER_ID) return false;
     // IBC chiller cards are optional-equipment-only — never include in scope of supply or detailed desc
     if (item.id === "chiller-ibc-dynamic" || item.id === "chiller-ibc-water-dynamic") return false;
     const n = item.name.toLowerCase();
@@ -271,10 +292,15 @@ function buildProposalData({
     // as optional equipment.
     if (isIncludedUpgrade(item, machineType)) return false;
 
-    // Die rotation is pre-included (price 0) on a couple of 3-layer presets
-    // (e.g. INNOFLEX-1370 DR) — not a genuine optional extra there, so keep
-    // it out of the Optional Equipment table for those.
-    if (item.id === "die-rotation-addon" && machineType !== "mono" && machineType !== "aba") return false;
+    // 3-layer / 5-layer: die rotation, bi-metallic screw barrel, loadcell tension control and
+    // the lever screen changer are priced into the BASIC machine (computePriceSummary adds them
+    // to the basic price and generateScopeDesc writes them into the scope of supply). They must
+    // not also print here with a price, or the rows would not add up to the optional TOTAL.
+    // (Die rotation is also pre-included at price 0 on e.g. INNOFLEX-1370 DR.)
+    if (machineType !== "mono" && machineType !== "aba") {
+      const id = item.id || "";
+      if (id === "die-rotation-addon" || id === "addon-loadcell-tension" || id === "addon-lever-screen-changer" || id.startsWith("bimetallic-upgrade-")) return false;
+    }
 
     const isMixer = item.id === "mixer-dynamic" || item.id === "mixer-dryer-dynamic";
     if (machineType === "material-handling" && isMixer) {
@@ -312,7 +338,8 @@ function buildProposalData({
   const optItems = optItemsSource
     .map(item => ({
       id: item.id || "",
-      name: item.customName || item.name || "",
+      // The printed table has no quantity column, so the air shaft line carries its own.
+      name: item.id === AIR_SHAFT_3LAYER_ID ? `${item.customName || item.name} - ${item.qty || 1} Nos.` : (item.customName || item.name || ""),
       qty: item.qty || 1,
       image: item.image || "",
       shortDesc: item.shortDesc || item.cardDesc || "",
@@ -337,6 +364,19 @@ function buildProposalData({
   let hasExtruder = false;
 
   function fillTechDesc(item, techDesc, machineModel = null) {
+    const rows = fillTechDescBase(item, techDesc, machineModel);
+    if (machineType !== "mono" && machineType !== "aba") return rows;
+    const cat = (item.category || "").toLowerCase();
+    const group = Object.keys(MONO_ABA_HIDDEN_SPEC_LINES).find(g => cat.includes(g));
+    const hide = new Set(group ? MONO_ABA_HIDDEN_SPEC_LINES[group] : []);
+    const labels = Object.keys(rows).map(k => k.trim().toLowerCase());
+    // an extruder page needs only one heating-zone line
+    if (cat.includes("extruder") && labels.includes("no. of zones")) hide.add("no. of heating zones");
+    if (!hide.size) return rows;
+    return Object.fromEntries(Object.entries(rows).filter(([k]) => !hide.has(k.trim().toLowerCase())));
+  }
+
+  function fillTechDescBase(item, techDesc, machineModel = null) {
     if (!techDesc) return {};
     const filled = { ...techDesc };
 
@@ -392,7 +432,7 @@ function buildProposalData({
     // --- IBC LOGIC FOR DIES ---
     const isDie = (item.category || "").toLowerCase().includes("die") || nameLc.includes("die");
     if (isDie) {
-      const hasIbcAddon = (selectedAddons || []).some(a => (a.id || "").toLowerCase().includes("ibc") || (a.name || "").toLowerCase().includes("ibc"));
+      const hasIbcAddon = isIbcLine || (selectedAddons || []).some(a => (a.id || "").toLowerCase().includes("ibc") || (a.name || "").toLowerCase().includes("ibc"));
       if (hasIbcAddon) {
         const ibcKey = Object.keys(filled).find(k => k.toLowerCase().includes("ibc provision"));
         if (!ibcKey) {
@@ -404,8 +444,7 @@ function buildProposalData({
     // --- TENSION CONTROL LOGIC FOR WINDERS ---
     if (isWinder) {
       const hasLoadcell = (selectedAddons || []).some(a => a.id === "addon-loadcell-tension");
-      const isIBC = !!currentMachineModel?.isIbc ||
-        (selectedMachineModelLabel || "").toLowerCase().includes("ibc");
+      const isIBC = isIbcMachine;
 
       // Rule: IBC gets Loadcell by default. Non-IBC gets Loadcell only if addon is selected.
       const tensionVal = (isIBC || hasLoadcell) ? "Through loadcell." : "Through torque.";
@@ -586,7 +625,7 @@ function buildProposalData({
       if (isCombinedWinder && !customDesc) {
         // Produce TWO items for SOS
         const nipDesc = generateSecondaryNip(item, currentMachineModel);
-        const winderDesc = generateWinder(item, currentMachineModel, { includeNipPrefix: false, selectedAddons });
+        const winderDesc = generateWinder(item, currentMachineModel, { includeNipPrefix: false, selectedAddons, isIbc: isIbcMachine });
 
         const techDescFilled = fillTechDesc(item, item.techDesc, currentMachineModel);
         if (machineType === "aba") {
@@ -683,7 +722,7 @@ function buildProposalData({
 
     if (isCombinedWinder && !customDesc && !item.scopeDesc) {
       const nipDesc = generateSecondaryNip(item, currentMachineModel);
-      const winderDesc = generateWinder(item, currentMachineModel, { includeNipPrefix: false, selectedAddons });
+      const winderDesc = generateWinder(item, currentMachineModel, { includeNipPrefix: false, selectedAddons, isIbc: isIbcMachine });
 
       const techDescFilled = fillTechDesc(item, item.techDesc, currentMachineModel);
       if (machineType === "aba" || machineType === "mono") {
@@ -1158,7 +1197,8 @@ function buildProposalData({
           const region = customer?.region || "DOM";
           return `AE/${region}/MIX/01`;
         }
-        return `AE/${customer?.region || 'DOM'}/${(customRollerWidth || '').replace(/[^\d]/g, '') || '0000'}/01`;
+        const letter = isLineupModel(currentMachineModel) ? refLetter(currentMachineModel, machineType) : "";
+        return `AE/${customer?.region || 'DOM'}/${letter}${(customRollerWidth || '').replace(/[^\d]/g, '') || '0000'}/01`;
       })(),
       date: quotationDate || new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }),
     },
@@ -1174,13 +1214,14 @@ function buildProposalData({
         coverImage: (() => {
           if (machineType === "material-handling") {
             const mixerAddon = (selectedAddons || []).find(a => a.id === "mixer-dynamic" || a.id === "mixer-dryer-dynamic");
-            return mixerAddon?.image || "/images/Acessories/Vertical Granule Mixer with Dryer.JPG";
+            // Quotes saved long ago carry the old ".JPG" path; the picture on disk is the .png.
+            const mixerImg = mixerAddon?.image && !/\.jpg$/i.test(mixerAddon.image) ? mixerAddon.image : null;
+            return mixerImg || "/images/Acessories/Vertical Granule Mixer with Dryer.png";
           }
           if (machineType === "mono") return "/images/machines/mono.png";
           if (machineType === "aba") return "/images/machines/aba.png";
-          if (machineType === "3layer") return "/images/machines/Multilayer.png";
-          if (machineType === "5layer") return "/images/machines/Multilayer.png";
-          return `/images/machines/Multilayer.png`;
+          // IBC lines have their own photo; other 3 / 5 layer lines share the OBC one.
+          return isIbcLine ? "/images/machines/3layer_ibc.png" : "/images/machines/3layer_obc.png";
         })(),
       };
 
@@ -1239,6 +1280,12 @@ function buildProposalData({
         max_output: maxOutput,
         layflat_width: layflatWidth,
         die_size: dieSize,
+        // Size of the die actually in the quote (follows a changed die selection), shown on the Max Output line
+        diameterMm: (() => {
+          const dieItem = (selected || []).find(i => i && /die/i.test(i.category || ""));
+          const mm = String((dieItem && (dieItem.size || dieItem.metadata?.size || dieItem.diameterMm)) || dieSize || "").replace(/[^0-9]/g, "");
+          return mm ? `${mm} mm` : undefined;
+        })(),
         thickness_range: thicknessRange,
         thickness_variation: thicknessVariation,
         raw_materials: (machineType === "mono" || machineType === "aba") ? "LDPE, LLDPE, HDPE, etc." : "LDPE, LLDPE, HDPE, mLLDPE, etc.",
@@ -1321,7 +1368,8 @@ function buildProposalData({
 
         if (cat === "Extruder" || /extruder/i.test(name)) {
           const match = POWER_MAP.find(p => p.category === "Extruder" && p.pattern.test(name));
-          loads.push({ name: name.toUpperCase(), qty, heating: match ? match.heating : "", motive: match ? match.motive : "" });
+          const ownKw = extruderKw(currentMachineModel, item.size);
+          loads.push({ name: name.toUpperCase(), qty, heating: match ? match.heating : "", motive: ownKw ?? (match ? match.motive : "") });
           return;
         }
         if (cat === "Air Ring" || /air\s*ring/i.test(name)) {
@@ -1557,7 +1605,9 @@ export default function SummaryPage() {
       return !isIncludedUpgrade(item, machineType);
     }
 
-    return (!isWinderTower || isTrim) && !isBimetallic && !isLoadcell && !isGrandTotal && !isDieRotation;
+    const isLeverScreenChanger = item.id === "addon-lever-screen-changer";
+
+    return (!isWinderTower || isTrim || item.id === AIR_SHAFT_3LAYER_ID) && !isBimetallic && !isLoadcell && !isGrandTotal && !isDieRotation && !isLeverScreenChanger;
   });
 
   const optItems = realAddonsRaw.map(item => {
@@ -1736,7 +1786,7 @@ export default function SummaryPage() {
                 </div>
                 <div className="flex-1">
                   <label className="block text-xs font-medium text-slate-500 mb-1">
-                    Max. Roller Width ({machineType === 'mono' || machineType === 'aba' ? 'inch' : 'mm'})
+                    Max. Roller Width ({(machineType === 'mono' || machineType === 'aba') && isInchWidth(parseInt(customRollerWidth, 10)) ? 'inch' : 'mm'})
                   </label>
                   <input
                     type="text"
@@ -1746,20 +1796,18 @@ export default function SummaryPage() {
                       setCustomRollerWidth(val);
                       const num = parseInt(val.replace(/[^\d]/g, ''), 10);
                       if (!isNaN(num)) {
-                        if (machineType === 'mono' || machineType === 'aba') {
+                        const isMonoOrAba = machineType === 'mono' || machineType === 'aba';
+                        if (isMonoOrAba && isInchWidth(num)) {
                           setCustomLayflat(`${num * 25} mm`);
                         } else {
-                          setCustomLayflat(`${num - 125} mm`);
+                          setCustomLayflat(`${num - layflatGap(num, isMonoOrAba)} mm`);
                         }
                         // Also sync the Ref if it follows the AE/REG/ROLLER/ pattern
                         setCustomer(prev => {
                           const currentRef = prev.quotationRef || prev.ref || "";
                           if (!currentRef || currentRef.startsWith("AE/") || currentRef.startsWith("AET/")) {
                             const region = prev.region || "DOM";
-                            let prefix = "";
-                            if (machineType === "mono") prefix = "U";
-                            else if (machineType === "aba") prefix = "D";
-                            const newRef = `AE/${region}/${prefix}${num}/01`;
+                            const newRef = `AE/${region}/${refLetter(currentMachineModel, machineType)}${num}/01`;
                             return { ...prev, quotationRef: newRef, ref: newRef };
                           }
                           return prev;

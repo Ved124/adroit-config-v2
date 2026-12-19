@@ -19,6 +19,7 @@ const FORM_SECTIONS = [
       { key: "family", label: "Family" },
       { key: "machineType", label: "Machine Type", type: "select", options: MACHINE_TYPES },
       { key: "isIbc", label: "Is IBC model", type: "checkbox" },
+      { key: "retired", label: "Hidden from new quotes (kept so older quotes still open)", type: "checkbox" },
       { key: "basePrice", label: "Base Price", type: "number" },
     ],
   },
@@ -27,7 +28,7 @@ const FORM_SECTIONS = [
     fields: [
       { key: "screwDiameter", label: "Screw Diameter" },
       { key: "screwLdRatio", label: "L/D Ratio" },
-      { key: "extruderMotorRating", label: "Extruder Motor Rating (HP)" },
+      { key: "extruderMotorRating", label: "Extruder Motor Rating (kW on 2026 models, HP on older ones)" },
     ],
   },
   {
@@ -41,6 +42,7 @@ const FORM_SECTIONS = [
     label: "Output & Layflat",
     fields: [
       { key: "layflatWidthMm", label: "Layflat Width (mm)", type: "number" },
+      { key: "rollerWidthMm", label: "Roller Width (mm) - set on 2026 line-up models", type: "number" },
       { key: "thicknessRange", label: "Thickness Range" },
       { key: "thicknessVariation", label: "Thickness Variation" },
       { key: "maxOutputKgHr", label: "Max Output (kg/hr)" },

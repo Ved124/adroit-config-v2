@@ -10,7 +10,8 @@
 // every file that does `import { ALL_MODELS } from "./catalogRegistry"` picks up
 // the override automatically, with no other call site needing to change.
 
-import { ALL_MODELS as STATIC_ALL_MODELS } from "./models";
+import { ALL_MODELS as BASE_MODELS } from "./models";
+import { applyLineup, applyLineupAddons } from "./lineup2026";
 import { EXTRUDER_COMPONENTS } from "./extruders";
 import { DIE_COMPONENTS } from "./dies";
 import { BUBBLE_CAGE_COMPONENTS } from "./bubbleCages";
@@ -83,9 +84,11 @@ function filterByType(models, machineType) {
 // non-coder could never reach without a code change.
 const STATIC_EXPORT_MARKUP = 1.3;
 
+const STATIC_ALL_MODELS = applyLineup(BASE_MODELS);
+
 export let ALL_MODELS = STATIC_ALL_MODELS;
 export let COMPONENTS_DATA = buildComponentsData();
-export let ADDONS_DATA = buildAddonsData();
+export let ADDONS_DATA = applyLineupAddons(buildAddonsData());
 export let EXPORT_MARKUP = STATIC_EXPORT_MARKUP;
 
 export let MONO_MODELS = filterByType(ALL_MODELS, "mono");
@@ -99,7 +102,7 @@ export function getStaticCatalog() {
   return {
     models: STATIC_ALL_MODELS,
     components: buildComponentsData(),
-    addons: buildAddonsData(),
+    addons: applyLineupAddons(buildAddonsData()),
     settings: { exportMarkup: STATIC_EXPORT_MARKUP },
   };
 }
@@ -110,9 +113,9 @@ export function getStaticCatalog() {
 // ignored so a bad fetch can never leave the app in a half-updated state.
 export function applyCatalogOverride(catalog) {
   if (!catalog || !Array.isArray(catalog.models)) return false;
-  ALL_MODELS = catalog.models;
+  ALL_MODELS = applyLineup(catalog.models);
   COMPONENTS_DATA = catalog.components || COMPONENTS_DATA;
-  ADDONS_DATA = catalog.addons || ADDONS_DATA;
+  ADDONS_DATA = catalog.addons ? applyLineupAddons(catalog.addons) : ADDONS_DATA;
   MONO_MODELS = filterByType(ALL_MODELS, "mono");
   ABA_MODELS = filterByType(ALL_MODELS, "aba");
   THREE_LAYER_MODELS = filterByType(ALL_MODELS, "3layer");

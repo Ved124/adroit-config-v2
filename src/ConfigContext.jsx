@@ -31,8 +31,10 @@ import { COLLAPSING_FRAME_COMPONENTS, COLLAPSING_FRAME_PRICES } from "./data/col
 import { EXTRUDER_ADDONS } from "./data/extruderAddons";
 import { BIMETALLIC_BASE, BIMETALLIC_PRICES } from "./data/bimetallic";
 import { DIE_ADDONS } from "./data/dieAddons";
+import { isLineupModel, refLetter, extruderKw, AIR_SHAFT_3LAYER_ID } from "./data/lineup2026";
 import { resolveTechDesc, resolveScopeDesc, toTechRows } from "./utils/mergeCatalogItem";
 import { isIncludedUpgrade } from "./utils/includedUpgrades";
+import { isIbcLine as detectIbcLine, isIbcMachine as detectIbcMachine, applyIbcAddonRules } from "./utils/ibcLine";
 import { EXPORT_PRICE_MARKUP } from "./lib/pricing";
 
 import { Modal } from "../components/ui/Modal"; // ← keep your existing Modal
@@ -258,18 +260,20 @@ export function ConfigProvider({ children }) {
   }
 
   const currentMachineModel = useMemo(() => {
-    if (machineModelIndex != null && machineModels[machineModelIndex]) {
-      return machineModels[machineModelIndex];
-    }
-    // Fallback: search by label/code if index is stale or missing
-    if (selectedMachineModelLabel) {
-      return machineModels.find(m =>
-        m.label === selectedMachineModelLabel ||
-        m.code === selectedMachineModelLabel
-      );
-    }
-    return null;
+    const matches = (m) => !!m && (m.label === selectedMachineModelLabel || m.code === selectedMachineModelLabel);
+    const byIndex = machineModelIndex != null ? machineModels[machineModelIndex] : null;
+    if (!selectedMachineModelLabel) return byIndex || null;
+    // The saved position is only trusted when it agrees with the saved name: the list can
+    // change between the day a quote was made and the day it is reopened.
+    if (matches(byIndex)) return byIndex;
+    return machineModels.find(matches) || byIndex || null;
   }, [machineModelIndex, machineModels, selectedMachineModelLabel]);
+
+  // True for IBC models, custom builds started from the IBC tab, and any line with the IBC System.
+  const isIbcLine = useMemo(
+    () => detectIbcLine({ model: currentMachineModel, selected, selectedAddons, customer, label: selectedMachineModelLabel }),
+    [currentMachineModel, selected, selectedAddons, customer, selectedMachineModelLabel]
+  );
 
 
   // ---------------- LOAD / SAVE TO LOCAL STORAGE ----------------
@@ -426,6 +430,9 @@ export function ConfigProvider({ children }) {
     if (customer.isImported) return; // Don't overwrite if imported
 
     setCustomer(prev => {
+      // Checked on the latest value too: right after a page reload this effect still holds the
+      // blank first-render state and would overwrite a reopened quote's number with ".../MW/..".
+      if (prev.isImported) return prev;
       const reg = prev.region || "DOM";
 
       // Auto-sync for AE/ standard, legacy AET/ or initial state
@@ -454,9 +461,7 @@ export function ConfigProvider({ children }) {
           const rollerMatched = String(customRollerWidth).match(/\d+/);
           const roller = rollerMatched ? rollerMatched[0] : "MW";
 
-          let prefix = "";
-          if (machineType === "mono") prefix = "U";
-          else if (machineType === "aba") prefix = "D";
+          const prefix = refLetter(currentMachineModel, machineType);
 
           newRef = `AE/${reg}/${prefix}${roller}/${seq}`;
         }
@@ -467,7 +472,7 @@ export function ConfigProvider({ children }) {
       }
       return prev;
     });
-  }, [customer.region, customRollerWidth, machineType, selectedAddons]);
+  }, [customer.region, customRollerWidth, machineType, selectedAddons, currentMachineModel]);
 
   // Helper to strip unwanted fields from techDesc
   function sanitizeTechDesc(category, techDesc) {
@@ -566,8 +571,11 @@ export function ConfigProvider({ children }) {
     return String(code).trim().toUpperCase();
   }
 
-  function applyModelPreset(modelLabel) {
-    const preset = ALL_MODELS.find((m) => m.code === modelLabel);
+  // keepCurrent: "Reset to model preset" on an older quote must stay on its old model.
+  function applyModelPreset(modelLabel, { keepCurrent = false } = {}) {
+    const preset = (keepCurrent && currentMachineModel?.retired ? currentMachineModel : null)
+      || ALL_MODELS.find((m) => m.code === modelLabel)
+      || ALL_MODELS.find((m) => m.label === modelLabel);
     if (!preset) {
       console.warn("No model found for", modelLabel);
       return false;
@@ -897,11 +905,21 @@ export function ConfigProvider({ children }) {
     const isMonoOrAba = preset.machineType === "mono" || preset.machineType === "aba";
 
     // Extract Roller Width from label (e.g., "32" from "MONOLAYER - 32\"")
+    // New line-up records carry their roller width in mm; older ones only have it in the name.
+    const isNew = isLineupModel(preset);
     const rollerMatch = String(modelLabel).match(/\d+/);
-    const rollerNum = rollerMatch ? parseInt(rollerMatch[0], 10) : 0;
+    const rollerNum = isNew ? preset.rollerWidthMm : (rollerMatch ? parseInt(rollerMatch[0], 10) : 0);
 
     let machineWidth = 0;
-    if (rollerNum > 0) {
+    if (isNew) {
+      machineWidth = preset.layflatWidthMm;
+      setCustomRollerWidth(`${rollerNum} mm`);
+      setCustomLayflat(`${machineWidth} mm`);
+      setCustomer(prev => {
+        const newRef = `AE/${prev.region || "DOM"}/${refLetter(preset, preset.machineType)}${rollerNum}/01`;
+        return { ...prev, quotationRef: newRef, ref: newRef };
+      });
+    } else if (rollerNum > 0) {
       const diff = isMonoOrAba ? 50 : ((rollerNum === 1450) ? 100 : 120);
       if (isMonoOrAba) {
         setCustomRollerWidth(`${rollerNum} inch`);
@@ -963,7 +981,7 @@ export function ConfigProvider({ children }) {
           const presetSize = (rawPresetSize > 0 && priceMap[rawPresetSize.toString()] != null) ? rawPresetSize : 0;
           const chosenSize = presetSize > 0 ? presetSize : (availableSizes.find(s => s >= machineWidth) || availableSizes[availableSizes.length - 1]);
 
-          const displaySize = (presetSize > 0) ? presetSize : ((rollerNum > 0) ? (isMonoOrAba ? (rollerNum * 25) : rollerNum) : chosenSize);
+          const displaySize = isNew ? rollerNum : ((presetSize > 0) ? presetSize : ((rollerNum > 0) ? (isMonoOrAba ? (rollerNum * 25) : rollerNum) : chosenSize));
           const diff = isMonoOrAba ? 50 : ((displaySize === 1450) ? 100 : 120);
           const isMultiLayer = preset.machineType === "3layer" || preset.machineType === "5layer";
 
@@ -1041,9 +1059,9 @@ export function ConfigProvider({ children }) {
           if (chosenSize >= 1500 && chosenSize <= 2000) hp = "3 HP";
           else if (chosenSize > 2000) hp = "5 HP";
 
-          const speed = (chosenSize >= 2370) ? "100 MPM" : "80 MPM";
+          const speed = isNew ? modelObj.mainNipLineSpeed : ((chosenSize >= 2370) ? "100 MPM" : "80 MPM");
 
-          const displaySize = (rollerNum > 500) ? rollerNum : chosenSize;
+          const displaySize = (isNew || rollerNum > 500) ? rollerNum : chosenSize;
 
           // Update item properties
           nextSelected[index] = {
@@ -1088,7 +1106,7 @@ export function ConfigProvider({ children }) {
 
           const dynamicTowerItem = towerComp || TOWER_COMPONENTS.find(h => h.id === "tower-dynamic") || item;
 
-          const displaySize = (rollerNum > 500) ? rollerNum : chosenSize;
+          const displaySize = (isNew || rollerNum > 500) ? rollerNum : chosenSize;
 
           // Update item properties
           nextSelected[index] = {
@@ -1134,7 +1152,7 @@ export function ConfigProvider({ children }) {
           if (chosenSize >= 1500 && chosenSize <= 2000) hp = "3 HP";
           else if (chosenSize > 2000) hp = "5 HP";
 
-          const displaySize = (rollerNum > 500) ? rollerNum : chosenSize;
+          const displaySize = (isNew || rollerNum > 500) ? rollerNum : chosenSize;
 
           nextSelected[index] = {
             ...item,
@@ -1146,7 +1164,7 @@ export function ConfigProvider({ children }) {
             customName: `MAIN NIP`,
             techDesc: {
               ...(dynamicMainNipItem.techDesc || {}),
-              "Nip roller width": (rollerNum > 500) ? `${rollerNum} mm` : `${chosenSize + ((rollerNum === 1450) ? 100 : 120)} mm`,
+              "Nip roller width": (isNew || rollerNum > 500) ? `${rollerNum} mm` : `${chosenSize + ((rollerNum === 1450) ? 100 : 120)} mm`,
               "Nip roller drive": `${hp} AC motor with variable frequency drive.`,
               ...(item.techDesc || {})
             }
@@ -1197,10 +1215,10 @@ export function ConfigProvider({ children }) {
           if (chosenSize >= 1500 && chosenSize <= 2000) nipHP = "3 HP";
           else if (chosenSize > 2000) nipHP = "5 HP";
 
-          const displaySize = (presetSize > 0) ? presetSize : ((rollerNum > 0) ? (isMonoOrAba ? (rollerNum * 25) : rollerNum) : chosenSize);
+          const displaySize = isNew ? rollerNum : ((presetSize > 0) ? presetSize : ((rollerNum > 0) ? (isMonoOrAba ? (rollerNum * 25) : rollerNum) : chosenSize));
           const diff = isMonoOrAba ? 50 : ((displaySize === 1450) ? 100 : 120);
           const standardFilmWidths = [850, 950, 1000, 1250, 1350, 1500, 1750, 1850, 2000, 2250, 2500, 2750, 3000];
-          const maxFilmWidth = (isMonoOrAba && modelObj?.layflatWidthMm) ? modelObj.layflatWidthMm : ((rollerNum > 0 && !standardFilmWidths.includes(displaySize)) ? (displaySize - diff) : displaySize);
+          const maxFilmWidth = isNew ? modelObj.layflatWidthMm : ((isMonoOrAba && modelObj?.layflatWidthMm) ? modelObj.layflatWidthMm : ((rollerNum > 0 && !standardFilmWidths.includes(displaySize)) ? (displaySize - diff) : displaySize));
 
           // Update item properties
           nextSelected[index] = {
@@ -1212,7 +1230,7 @@ export function ConfigProvider({ children }) {
             techDesc: {
               ...(dynamicWinderItem.techDesc || {}),
               ...(sanitizeTechDesc("Winder", item.techDesc) || {}),
-              "Nip roller width": `${standardFilmWidths.includes(displaySize) ? (displaySize + diff) : displaySize} mm`,
+              "Nip roller width": `${isNew ? rollerNum : (standardFilmWidths.includes(displaySize) ? (displaySize + diff) : displaySize)} mm`,
               "Maximum web width": `${maxFilmWidth} mm`,
               "Nip roller drive": `${nipHP} AC motor with variable frequency drive. Gear motor-Bon Vario, Italy or Equivalent.`,
               "Surface winder drive": isMonoOrAba ? `${nipHP} AC motor with variable frequency drive.` : `${nipHP} AC motor with variable frequency drive. Gear motor-Bon Vario, Italy or Equivalent.`,
@@ -1239,13 +1257,14 @@ export function ConfigProvider({ children }) {
           const newPrice = priceMap[chosenSize.toString()] || 0;
           const dynamicCFItem = cfComp || COLLAPSING_FRAME_COMPONENTS.find(cf => cf.id === "cf-pbt-dynamic") || item;
 
-          const displaySize = (presetSize > 0) ? presetSize : ((rollerNum > 0) ? (isMonoOrAba ? (rollerNum * 25) : rollerNum) : chosenSize);
+          const displaySize = isNew ? rollerNum : ((presetSize > 0) ? presetSize : ((rollerNum > 0) ? (isMonoOrAba ? (rollerNum * 25) : rollerNum) : chosenSize));
           const diff = isMonoOrAba ? 50 : ((displaySize === 1450) ? 100 : 120);
           const maxFilmWidth = (isMonoOrAba && modelObj?.layflatWidthMm) ? modelObj.layflatWidthMm : ((rollerNum > 0) ? (displaySize - diff) : chosenSize);
 
-          const actualLayflat = (machineType === "aba" && currentMachineModel?.layflatWidthMm) 
-            ? currentMachineModel.layflatWidthMm 
-            : maxFilmWidth;
+          const actualLayflat = isNew ? modelObj.layflatWidthMm
+            : (machineType === "aba" && currentMachineModel?.layflatWidthMm)
+              ? currentMachineModel.layflatWidthMm
+              : maxFilmWidth;
 
           // Update item properties
           nextSelected[index] = {
@@ -1281,7 +1300,7 @@ export function ConfigProvider({ children }) {
       // Ensure machineModelIndex is synchronized so currentMachineModel works.
       // Filtered fresh from preset.machineType (not the component's machineType state,
       // which won't reflect setMachineTypeState() above until the next render).
-      const idx = ALL_MODELS.filter(m => m.machineType === preset.machineType).findIndex(m => m.code === modelLabel);
+      const idx = ALL_MODELS.filter(m => m.machineType === preset.machineType).indexOf(preset);
       if (idx !== -1) setMachineModelIndex(idx);
     }
 
@@ -1312,7 +1331,7 @@ export function ConfigProvider({ children }) {
       customer?.machineModelCode;
 
     if (!label) return false;
-    return applyModelPreset(label);
+    return applyModelPreset(label, { keepCurrent: true });
   }
 
 
@@ -1504,10 +1523,11 @@ export function ConfigProvider({ children }) {
         // Add a recommendation flag if it matches the model tags
         let isRecommended = true;
         if (!customMode && modelLabel && Array.isArray(comp.usedInModels) && comp.usedInModels.length > 0) {
-          const labelNorm = modelLabel.toUpperCase().trim();
+          // Tags use older model names, so a new record also matches on the one it was built from.
+          const names = [modelLabel, currentMachineModel?.basedOn].filter(Boolean).map((n) => String(n).toUpperCase().trim());
           isRecommended = comp.usedInModels.some((tag) => {
             const t = String(tag).toUpperCase().trim();
-            return labelNorm === t || labelNorm.startsWith(t + " ");
+            return names.some((n) => n === t || n.startsWith(t + " "));
           });
         }
         return { ...comp, isRecommended };
@@ -1519,7 +1539,7 @@ export function ConfigProvider({ children }) {
     }
 
     return out;
-  }, [components, machineType, customMode, selectedMachineModelLabel, adminDataLoaded]);
+  }, [components, machineType, customMode, selectedMachineModelLabel, adminDataLoaded, currentMachineModel]);
 
   // addons: only filter by family for now
   const filteredAddons = useMemo(() => {
@@ -1586,6 +1606,7 @@ export function ConfigProvider({ children }) {
         for (let i = 0; i < q; i++) {
           const sizeStr = String(ext.sizeMm || ext.size || ext.extruder || "45").split('/')[i] || String(ext.sizeMm || ext.size || ext.extruder || "45");
 
+          const offered = parseInt(sizeStr, 10) !== 35 || selectedAddons.some((a) => a.id === `bimetallic-upgrade-${extruderIndex}`);
           const bimetallicItem = {
             ...liveBimetallicBase,
             id: `bimetallic-upgrade-${extruderIndex}`,
@@ -1599,7 +1620,7 @@ export function ConfigProvider({ children }) {
               targetExtruderId: ext.id
             }
           };
-          extAddons.push(bimetallicItem);
+          if (offered) extAddons.push(bimetallicItem);
           extruderIndex++;
         }
       });
@@ -1720,8 +1741,11 @@ export function ConfigProvider({ children }) {
       }
     }
 
+    // IBC lines: drop the add-ons that do not apply and put the chillers first.
+    if (isIbcLine) return applyIbcAddonRules(out, selectedAddons);
+
     return out;
-  }, [addons, machineType, selectedAddons, selected, adminDataLoaded]);
+  }, [addons, machineType, selectedAddons, selected, adminDataLoaded, isIbcLine]);
 
   const processedSelected = useMemo(() => {
     const isDieRotationSelected = selectedAddons.some(a => a.id === "die-rotation-addon");
@@ -1936,8 +1960,15 @@ export function ConfigProvider({ children }) {
     else if (mType === "aba") models = ABA_MODELS;
     else if (mType === "3layer") models = THREE_LAYER_MODELS;
 
+    // The model already resolved for this quote wins: a new name can equal an old one.
+    const resolved = currentMachineModel && (currentMachineModel.code === selectedCode || currentMachineModel.label === selectedCode)
+      ? currentMachineModel
+      : null;
+
     let model =
-      models.find((m) => m.code === selectedCode || m.label === selectedCode) ||
+      resolved ||
+      models.find((m) => m.code === selectedCode) ||
+      models.find((m) => m.label === selectedCode) ||
       models.find((m) => m.layflatWidthMm === safeCustomer.machineWidth) ||
       null;
 
@@ -2139,7 +2170,7 @@ export function ConfigProvider({ children }) {
 
         if (isCombinedWinder && !customDesc) {
           const nipDesc = generateSecondaryNip(item, currentMachineModel);
-          const winderDesc = generateWinder(item, currentMachineModel, { includeNipPrefix: false, selectedAddons });
+          const winderDesc = generateWinder(item, currentMachineModel, { includeNipPrefix: false, selectedAddons, isIbc: detectIbcMachine({ model: currentMachineModel, customer, label: selectedMachineModelLabel }) });
 
           if (machineType === "aba") {
             let nipWidth = 0;
@@ -2209,6 +2240,7 @@ export function ConfigProvider({ children }) {
     const winderTowerAddonsRaw = preSelectedAddons.filter(item => {
       if (!item || !item.name) return false;
       if (item.id === "winder-manual-back-to-back-dynamic") return false;
+      if (item.id === AIR_SHAFT_3LAYER_ID) return false;
       // Mono/ABA included upgrades (e.g. air shaft) modify the basic winder line instead
       // of appearing as their own scope item.
       if (isIncludedUpgrade(item, machineType)) return false;
@@ -2228,7 +2260,7 @@ export function ConfigProvider({ children }) {
 
       if (isCombinedWinder && !customDesc) {
         const nipDesc = generateSecondaryNip(item, currentMachineModel);
-        const winderDesc = generateWinder(item, currentMachineModel, { includeNipPrefix: false, selectedAddons });
+        const winderDesc = generateWinder(item, currentMachineModel, { includeNipPrefix: false, selectedAddons, isIbc: detectIbcMachine({ model: currentMachineModel, customer, label: selectedMachineModelLabel }) });
         if (machineType === "aba" || machineType === "mono") {
           return [
             {
@@ -2424,12 +2456,14 @@ export function ConfigProvider({ children }) {
     const sortedScope = [...preCombineScope].sort((a, b) => getIdx(a) - getIdx(b));
     const finalScope = [...sortedScope, ...manualExtra].map(item => ({ ...item, description: item.desc }));
 
-    let computedImagePath = "/images/machines/5 layer.png";
+    let computedImagePath = "/images/machines/3layer_obc.png";
     if (machineType === "mono") computedImagePath = "/images/machines/mono.png";
     else if (machineType === "aba") computedImagePath = "/images/machines/aba.png";
-    else if (machineType === "3layer") computedImagePath = "/images/machines/3layer.png";
-    else if (machineType === "5layer") computedImagePath = "/images/machines/5 layer.png";
-    else if (machineType === "7layer" || machineType === "9layer") computedImagePath = "/images/machines/Multilayer.png";
+    else if (machineType === "3layer" || machineType === "5layer" || machineType === "7layer" || machineType === "9layer") {
+      // 5 layer (and the larger multilayer types) use the 3 layer photos: IBC lines have their own.
+      const ibcPicture = detectIbcLine({ model: currentMachineModel, selected, selectedAddons, customer });
+      computedImagePath = ibcPicture ? "/images/machines/3layer_ibc.png" : "/images/machines/3layer_obc.png";
+    }
 
     return {
       company: COMPANY,
@@ -2568,7 +2602,8 @@ export function ConfigProvider({ children }) {
           // Extruders (by category or name)
           if (cat === "Extruder" || /extruder/i.test(name)) {
             const match = POWER_MAP.find(p => p.category === "Extruder" && p.pattern.test(name));
-            loads.push({ name: name.toUpperCase(), qty, heating: match ? match.heating : "", motive: match ? match.motive : "" });
+            const ownKw = extruderKw(currentMachineModel, item.size);
+            loads.push({ name: name.toUpperCase(), qty, heating: match ? match.heating : "", motive: ownKw ?? (match ? match.motive : "") });
             return;
           }
 
@@ -2871,6 +2906,42 @@ export function ConfigProvider({ children }) {
       console.error("saveLeadWithBase64Pdf error:", err);
     }
   }
+
+  // Leads dashboard "✎ Fill Lead" opens /customer?loadUrl=<saved lead JSON url>.
+  // Fetch that saved lead and load it exactly like Customer → Import JSON.
+  const loadedLeadUrlRef = useRef(null);
+  useEffect(() => {
+    if (typeof window === "undefined" || !router.isReady) return;
+    const loadUrl = router.query.loadUrl;
+    if (loadUrl) {
+      // React strict mode runs effects twice in dev; import each requested lead only once.
+      if (loadedLeadUrlRef.current === loadUrl) return;
+      loadedLeadUrlRef.current = loadUrl;
+      const fetchAndApply = async () => {
+        const loadingToast = toast.push({ title: "Loading configuration...", variant: "loading", persist: true });
+        try {
+          const res = await fetch(loadUrl);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          let fileName = "Lead.json";
+          try { fileName = decodeURIComponent(new URL(String(loadUrl)).pathname.split("/").pop() || fileName); } catch {}
+          const file = new File([text], fileName, { type: "application/json" });
+          const fakeEvent = { target: { files: [file], value: "" } };
+          await importJsonFile(fakeEvent);
+          toast.dismiss(loadingToast);
+        } catch (e) {
+          console.error("Failed to load lead from URL", e);
+          toast.dismiss(loadingToast);
+          toast.push({ title: "Error", description: "Failed to load this lead", variant: "error" });
+        }
+      };
+      fetchAndApply();
+      // Clear URL parameter so it doesn't trigger again on refresh
+      router.replace(router.pathname, undefined, { shallow: true });
+    } else {
+      loadedLeadUrlRef.current = null; // param cleared -> the same lead can be opened again later
+    }
+  }, [router.isReady, router.query.loadUrl]);
 
   // -------------------------------------------------------------
   // 5. Upload to API
@@ -3426,6 +3497,7 @@ export function ConfigProvider({ children }) {
     machineModelIndex,
     setMachineModelIndex,
     currentMachineModel,
+    isIbcLine,
     selectedMachineModelLabel,
     setSelectedMachineModelLabel,
     customMode,

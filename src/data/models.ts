@@ -65,7 +65,7 @@ export const ALL_MODELS: MachineModel[] = [
   {
     "code": "UNOFLEX-20",
     "family": "Monolayer",
-    "label": "UNOFLEX - 20\"_35mm",
+    "label": "Unoflex_20\"_35mm",
     "machineType": "mono",
     "screwDiameter": "35 MM",
     "layflatWidthMm": 450,
@@ -74,7 +74,7 @@ export const ALL_MODELS: MachineModel[] = [
     "screwLdRatio": "28:1",
     "extruderMotorRating": "7.5",
     "dieSizeHmLd": "100 MM",
-    "airRingBlowerRating": "2 HP",
+    "airRingBlowerRating": "3 HP",
     "mainNipLineSpeed": "6–60 MPM",
     "mainNipDrive": "1 HP",
     "winderType": "Single Manual",
@@ -141,9 +141,8 @@ export const ALL_MODELS: MachineModel[] = [
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 3 HP Blower.",
           "techDesc": {
             "Design": "hidden",
-            "Construction": "hidden",
             "Cooling": "hidden",
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "03 HP with inlet air filter."
           }
         }
@@ -188,7 +187,7 @@ export const ALL_MODELS: MachineModel[] = [
           "techDesc": {
             "Winder Type": "hidden",
             "Roll diameter": "300 mm diameter or 100 kg weight in single up Which ever reaches first. Bow roller prior to drum roller for wrinkle free winding.",
-            "Surface winder drive": "01 HP AC motor with variable frequency drive.",
+            "Surface winder drive": "0.5 HP AC motor with variable frequency drive.",
             "Tension control": "Through Torque mode."
           }
         }
@@ -282,9 +281,8 @@ export const ALL_MODELS: MachineModel[] = [
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 3 HP Blower.",
           "techDesc": {
             "Design": "hidden",
-            "Construction": "hidden",
             "Cooling": "hidden",
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "3 HP"
           }
         }
@@ -361,7 +359,7 @@ export const ALL_MODELS: MachineModel[] = [
     "layflatWidthMm": 750,
     "thicknessRange": "20–100 µ",
     "maxOutputKgHr": "45–50 KG/HR",
-    "screwLdRatio": "30:1",
+    "screwLdRatio": "28:1",
     "extruderMotorRating": "15",
     "dieSizeHmLd": "200 MM",
     "airRingBlowerRating": "3 HP",
@@ -386,7 +384,7 @@ export const ALL_MODELS: MachineModel[] = [
           "scopeDesc": "One Nos. Extruders of 45 mm screw diameter and L/D ratio of 28:1, Nitro Alloy Screw & barrel, Ceramic Heater, 15 HP AC Motor & AC variable frequency Drive. One Candle type Manual Screen Changers for 45 mm Extruders.",
           "techDesc": {
             "Screw Diameter": "45 mm single screw extruder mounted on a sturdy Frame.",
-            "L/D ratio": "30:1",
+            "L/D ratio": "28:1",
             "Type": "hidden",
             "Screw Speed": "hidden",
             "No. of Heating Zones": "hidden",
@@ -430,9 +428,8 @@ export const ALL_MODELS: MachineModel[] = [
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 3 HP Blower.",
           "techDesc": {
             "Design": "hidden",
-            "Construction": "hidden",
             "Cooling": "hidden",
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "3 HP with inlet air filter."
           }
         }
@@ -510,7 +507,7 @@ export const ALL_MODELS: MachineModel[] = [
     "layflatWidthMm": 850,
     "thicknessRange": "20–100 µ",
     "maxOutputKgHr": "45–50 KG/HR",
-    "screwLdRatio": "30:1",
+    "screwLdRatio": "28:1",
     "extruderMotorRating": "15",
     "dieSizeHmLd": "150 MM",
     "airRingBlowerRating": "3 HP",
@@ -534,7 +531,7 @@ export const ALL_MODELS: MachineModel[] = [
           "scopeDesc": "One Nos. Extruders of 45 mm screw diameter and L/D ratio of 28:1, Nitro Alloy Screw & barrel, Ceramic Heater, 15 HP AC Motor & AC variable frequency Drive. One Candle type Manual Screen Changers for 45 mm Extruders.",
           "techDesc": {
             "Screw Diameter": "45 mm single screw extruder mounted on a sturdy Frame.",
-            "L/D ratio": "30:1",
+            "L/D ratio": "28:1",
             "Type": "hidden",
             "Screw Speed": "hidden",
             "No. of Heating Zones": "hidden",
@@ -556,7 +553,7 @@ export const ALL_MODELS: MachineModel[] = [
         "metadata": {
           "size": "150",
           "customName": "Monolayer Die 150 mm",
-          "scopeDesc": "One Imported Chrome plated Mono Layer Spiral Mandrel Die and lip diameter of 150 mm, complete with die adapters and carriage. Die with Rotation.",
+          "scopeDesc": "One Imported Chrome plated Mono Layer Spiral Mandrel Die and lip diameter of 150 mm, complete with die adapters and carriage.",
           "techDesc": {
             "Type": "hidden",
             "Material of Construction": "Hardened high strength alloy steel.",
@@ -578,9 +575,8 @@ export const ALL_MODELS: MachineModel[] = [
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 3 HP Blower.",
           "techDesc": {
             "Design": "hidden",
-            "Construction": "hidden",
             "Cooling": "hidden",
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "03 HP with inlet air filter."
           }
         }
@@ -664,8 +660,8 @@ export const ALL_MODELS: MachineModel[] = [
     "airRingBlowerRating": "5 HP",
     "mainNipLineSpeed": "10–50 MPM",
     "mainNipDrive": "1 HP",
-    "winderType": "Single Surface Winder",
-    "winderDrive": "0.5 HP",
+    "winderType": "Single Manual",
+    "winderDrive": "1 HP",
     "totalHeatingLoadKw": "25",
     "totalConnectedLoadKw": "48 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
@@ -704,7 +700,7 @@ export const ALL_MODELS: MachineModel[] = [
         "metadata": {
           "size": "250",
           "customName": "Monolayer Die 250 mm",
-          "scopeDesc": "One chrome plated Mono Layer Spiral Mandrel Die and lip diameter of as per widths, complete with die adapters and carriage. Die with Rotation.",
+          "scopeDesc": "One chrome plated Mono Layer Spiral Mandrel Die and lip diameter of as per widths, complete with die adapters and carriage.",
           "techDesc": {
             "Surface Treatment": "Chrome plated & highly polished melt paths.",
             "Die Size": "Diameter as per width and lip gap.",
@@ -722,9 +718,8 @@ export const ALL_MODELS: MachineModel[] = [
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 5 HP Blower.",
           "techDesc": {
             "Design": "hidden",
-            "Construction": "hidden",
             "Cooling": "hidden",
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "05 HP with Drive and inlet air filter."
           }
         }
@@ -839,7 +834,7 @@ export const ALL_MODELS: MachineModel[] = [
         "metadata": {
           "size": "300",
           "customName": "Monolayer Die 300 mm",
-          "scopeDesc": "One Chrome plated Mono Layer Spiral Mandrel Die and lip diameter of as per widths, complete with die adapters and carriage. Die with rotation.",
+          "scopeDesc": "One Chrome plated Mono Layer Spiral Mandrel Die and lip diameter of as per widths, complete with die adapters and carriage.",
           "techDesc": {
             "Die Size": "Lip Diameter as per width.",
             "Surface Treatment": "Chrome plated & highly polished melt paths.",
@@ -858,9 +853,8 @@ export const ALL_MODELS: MachineModel[] = [
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 7.5 HP Blower with AC Frequency drive.",
           "techDesc": {
             "Design": "hidden",
-            "Construction": "hidden",
             "Cooling": "hidden",
-            "Construcion": "Aluminum body aerodynamic type Dual air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type Dual air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower ": "7.5 HP AC variable frequency drive."
           }
         }
@@ -935,7 +929,7 @@ export const ALL_MODELS: MachineModel[] = [
     "mainNipLineSpeed": "6–60 MPM",
     "mainNipDrive": "1 HP",
     "winderType": "Single Manual",
-    "winderDrive": "0.5 HP",
+    "winderDrive": "2 HP",
     "totalHeatingLoadKw": "16",
     "totalConnectedLoadKw": "35 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
@@ -973,7 +967,8 @@ export const ALL_MODELS: MachineModel[] = [
           "price": 0,
           "customName": "Air Ring (3 HP)",
           "techDesc": {
-            "Design": "Standard Series Air Ring"
+            "Design": "Standard Series Air Ring",
+            "Blower": "3 HP with inlet air filter."
           }
         }
       },
@@ -1035,7 +1030,7 @@ export const ALL_MODELS: MachineModel[] = [
     "mainNipLineSpeed": "6–60 MPM",
     "mainNipDrive": "2 HP",
     "winderType": "Single Manual",
-    "winderDrive": "1 HP",
+    "winderDrive": "2 HP",
     "totalHeatingLoadKw": "24",
     "totalConnectedLoadKw": "52 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
@@ -1073,7 +1068,8 @@ export const ALL_MODELS: MachineModel[] = [
           "price": 350000,
           "customName": "Air Ring (5 HP)",
           "techDesc": {
-            "Design": "Standard Series Air Ring"
+            "Design": "Standard Series Air Ring",
+            "Blower": "5 HP with inlet air filter."
           }
         }
       },
@@ -1136,13 +1132,13 @@ export const ALL_MODELS: MachineModel[] = [
     "thicknessRange": "20–150 µ",
     "maxOutputKgHr": "80–110 KG/HR",
     "screwLdRatio": "30:1",
-    "extruderMotorRating": "40",
+    "extruderMotorRating": "50",
     "dieSizeHmLd": "400 MM",
     "airRingBlowerRating": "10 HP",
     "mainNipLineSpeed": "8–80 MPM",
-    "mainNipDrive": "3 HP",
+    "mainNipDrive": "2 HP",
     "winderType": "Single Manual",
-    "winderDrive": "2 HP",
+    "winderDrive": "3 HP",
     "totalHeatingLoadKw": "35",
     "totalConnectedLoadKw": "75 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
@@ -1178,9 +1174,10 @@ export const ALL_MODELS: MachineModel[] = [
         "qty": 1,
         "metadata": {
           "price": 575000,
-          "customName": "Standard Air Ring (15 HP)",
+          "customName": "Standard Air Ring (10 HP)",
           "techDesc": {
-            "Design": "Standard Series Air Ring"
+            "Design": "Standard Series Air Ring",
+            "Blower": "10 HP with inlet air filter."
           }
         }
       },
@@ -1213,8 +1210,8 @@ export const ALL_MODELS: MachineModel[] = [
         "id": "winder-single-surface-only-dynamic",
         "qty": 1,
         "metadata": {
-          "customName": "Single Surface Winder - 1800 mm",
-          "scopeDesc": "One Surface Winder of 1800 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 3 HP AC Motor and Drive.",
+          "customName": "Single Surface Winder - 1750 mm",
+          "scopeDesc": "One Surface Winder of 1750 mm film width. Manual roll change over mechanism, 02 nos.- 3\" Mechanical shaft, bow roller, 3 HP AC Motor and Drive.",
           "techDesc": {
             "Roll diameter": "600 mm diameter or 450 kg weight in single up Which ever reaches first.\nBow roller prior to drum roller for wrinkle free winding.",
             "Surface winder drive": "3 HP AC motor with variable frequency drive.",
@@ -1242,7 +1239,7 @@ export const ALL_MODELS: MachineModel[] = [
     "mainNipLineSpeed": "8–80 MPM",
     "mainNipDrive": "3 HP",
     "winderType": "Single Manual",
-    "winderDrive": "3 HP",
+    "winderDrive": "5 HP",
     "totalHeatingLoadKw": "50",
     "totalConnectedLoadKw": "125 KW",
     "specificPowerConsumption": "0.35 kW/KG/HR",
@@ -1259,7 +1256,10 @@ export const ALL_MODELS: MachineModel[] = [
         "id": "ext-mono-dynamic",
         "metadata": {
           "size": "90",
-          "customName": "Extruder 90 mm"
+          "customName": "Extruder 90 mm",
+          "techDesc": {
+            "Main Drive": "75 HP AC motor (ABB) with frequency variable drive."
+          }
         },
         "qty": 1
       },
@@ -1336,7 +1336,7 @@ export const ALL_MODELS: MachineModel[] = [
   {
     "code": "DUOFLEX-20",
     "family": "ABA",
-    "label": "DUOFLEX-20",
+    "label": "Duoflex_20\"_35*35mm",
     "machineType": "aba",
     "screwDiameter": "35/35 MM",
     "layflatWidthMm": 450,
@@ -1349,6 +1349,7 @@ export const ALL_MODELS: MachineModel[] = [
     "mainNipDrive": "1 HP",
     "winderType": "Single Manual",
     "winderDrive": "0.5 HP",
+    "totalHeatingLoadKw": "12",
     "totalConnectedLoadKw": "40 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
     "overallDimensions": "3.0 × 3.0 × 4.5 m",
@@ -1480,7 +1481,7 @@ export const ALL_MODELS: MachineModel[] = [
     "dieSizeHmLd": "100 MM",
     "airRingBlowerRating": "3 HP",
     "mainNipDrive": "1 HP",
-    "winderType": "Single Surface Winder",
+    "winderType": "Single Manual",
     "winderDrive": "0.5 HP",
     "totalHeatingLoadKw": "12",
     "totalConnectedLoadKw": "40 KW",
@@ -1553,9 +1554,8 @@ export const ALL_MODELS: MachineModel[] = [
           "customName": "Air Ring (3 HP)",
           "techDesc": {
             "Design": "hidden",
-            "Construction": "hidden",
             "Cooling": "hidden",
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "3 HP with inlet air filter."
           }
         }
@@ -1627,12 +1627,12 @@ export const ALL_MODELS: MachineModel[] = [
     "machineType": "aba",
     "screwDiameter": "35/45 MM",
     "layflatWidthMm": 750,
-    "thicknessRange": "15-100 µ",
+    "thicknessRange": "15–100 µ",
     "maxOutputKgHr": "60–80 KG/HR",
-    "screwLdRatio": "28:1",
+    "screwLdRatio": "30:1",
     "extruderMotorRating": "7.5/15",
     "dieSizeHmLd": "150 MM",
-    "airRingBlowerRating": "3 HP",
+    "airRingBlowerRating": "5 HP",
     "mainNipDrive": "1 HP",
     "winderType": "Single Manual",
     "winderDrive": "0.5 HP",
@@ -1656,6 +1656,7 @@ export const ALL_MODELS: MachineModel[] = [
           "customName": "Extruder 35 mm",
           "scopeDesc": "Two Nos. Extruders of 35/45 mm screw diameter and L/D ratio of 30:1, Nitro Alloy screw & barrel, Ceramic Heater, 7.5/15 HP AC Motor & AC variable frequency Drive. Two Candle type Screen Changers for 35/45 mm Extruders.",
           "techDesc": {
+            "L/D ratio": "30:1",
             "Screw Speed": "hidden",
             "Barrel": "Water cooled semi grooved feed section",
             "Material": "Nitro Alloy steel",
@@ -1714,7 +1715,7 @@ export const ALL_MODELS: MachineModel[] = [
           "customName": "Air Ring (5 HP)",
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 5 HP Blower.",
           "techDesc": {
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "5 HP with inlet air filter."
           }
         }
@@ -1779,12 +1780,12 @@ export const ALL_MODELS: MachineModel[] = [
     "machineType": "aba",
     "screwDiameter": "35/45 MM",
     "layflatWidthMm": 850,
-    "thicknessRange": "15-100 µ",
+    "thicknessRange": "15–100 µ",
     "maxOutputKgHr": "60–80 KG/HR",
-    "screwLdRatio": "28:1",
+    "screwLdRatio": "30:1",
     "extruderMotorRating": "7.5/15",
     "dieSizeHmLd": "150 MM",
-    "airRingBlowerRating": "3 HP",
+    "airRingBlowerRating": "5 HP",
     "mainNipDrive": "1 HP",
     "winderType": "Single Manual",
     "winderDrive": "0.5 HP",
@@ -1808,6 +1809,7 @@ export const ALL_MODELS: MachineModel[] = [
           "customName": "Extruder 35 mm",
           "scopeDesc": "Two Nos. Extruders of 35/45 mm screw diameter and L/D ratio of 30:1, Nitro Alloy screw & barrel, Ceramic Heater, 7.5/15 HP AC Motor & AC variable frequency Drive. Two Candle type Screen Changers for 35/45 mm Extruders.",
           "techDesc": {
+            "L/D ratio": "30:1",
             "Barrel": "Water cooled semi grooved feed section",
             "Material": "Nitro Alloy steel",
             "Heating System": "Ceramic Band type Heaters (Heatsun or equivalent)",
@@ -1844,7 +1846,7 @@ export const ALL_MODELS: MachineModel[] = [
         "metadata": {
           "size": "150",
           "customName": "ABA Die 150 mm",
-          "scopeDesc": "One Chrome plated Three Layer Spiral Mandrel Die with lip diameter of 150 mm, complete with die adapters and carriage. Die with Rotation.",
+          "scopeDesc": "One Chrome plated Three Layer Spiral Mandrel Die with lip diameter of 150 mm, complete with die adapters and carriage.",
           "techDesc": {
             "Material of Construction": "Hardened high strength alloy steel.",
             "Surface Treatment": "Hard chrome plated & highly polished melt paths.",
@@ -1864,7 +1866,7 @@ export const ALL_MODELS: MachineModel[] = [
           "customName": "Air Ring (5 HP)",
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 5 HP Blower.",
           "techDesc": {
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "5 HP with inlet air filter."
           }
         }
@@ -1933,8 +1935,8 @@ export const ALL_MODELS: MachineModel[] = [
     "layflatWidthMm": 950,
     "thicknessRange": "15–100 µ",
     "maxOutputKgHr": "60–80 KG/HR",
-    "screwLdRatio": "28:1",
-    "extruderMotorRating": "10/20",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "10/15",
     "dieSizeHmLd": "200 MM",
     "airRingBlowerRating": "5 HP",
     "mainNipDrive": "1 HP",
@@ -2015,7 +2017,7 @@ export const ALL_MODELS: MachineModel[] = [
           "customName": "Air Ring (5 HP)",
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 5 HP Blower.",
           "techDesc": {
-            "Construcion": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type air cooling ring for cooling. The airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "5 HP with inlet air filter."
           }
         }
@@ -2084,14 +2086,14 @@ export const ALL_MODELS: MachineModel[] = [
     "screwDiameter": "45/55 MM",
     "layflatWidthMm": 1250,
     "thicknessRange": "20–100 µ",
-    "maxOutputKgHr": "100-120 KG/HR",
-    "screwLdRatio": "28:1",
+    "maxOutputKgHr": "100–120 KG/HR",
+    "screwLdRatio": "30:1",
     "extruderMotorRating": "20/30",
     "dieSizeHmLd": "300 MM",
     "airRingBlowerRating": "7.5 HP",
     "mainNipDrive": "2 HP",
     "winderType": "Single Manual",
-    "winderDrive": "1 HP",
+    "winderDrive": "2 HP",
     "totalHeatingLoadKw": "25",
     "totalConnectedLoadKw": "72 KW",
     "specificPowerConsumption": "0.40 kW/KG/HR",
@@ -2149,7 +2151,7 @@ export const ALL_MODELS: MachineModel[] = [
         "metadata": {
           "size": "300",
           "customName": "ABA Die 300 mm",
-          "scopeDesc": "One Chrome plated Three Layer Spiral Mandrel Die with lip diameter of 300 mm complete with die adapters and carriage. Die with Rotation.",
+          "scopeDesc": "One Chrome plated Three Layer Spiral Mandrel Die with lip diameter of 300 mm complete with die adapters and carriage.",
           "techDesc": {
             "Material of Construction": "Hardened high strength alloy steel.",
             "Surface Treatment": "Hard chrome plated & highly polished melt paths.",
@@ -2170,7 +2172,7 @@ export const ALL_MODELS: MachineModel[] = [
           "customName": "Air Ring (7.5 HP)",
           "scopeDesc": "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 7.5 HP Blower.",
           "techDesc": {
-            "Construcion": "Aluminum body aerodynamic type dual lip air cooling ring.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type dual lip air cooling ring.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "7.5 HP with inlet air filter."
           }
         }
@@ -2227,7 +2229,7 @@ export const ALL_MODELS: MachineModel[] = [
             "Length counter meter": "hidden",
             "Trim Suction Blower": "hidden",
             "Tension control ": "hidden",
-            "Surface winder drive": "1 HP AC motor with variable frequency drive.",
+            "Surface winder drive": "2 HP AC motor with variable frequency drive.",
             "Tension control": "Through Torque mode.",
             "Winder Type": "Single Surface winder."
           }
@@ -2246,7 +2248,7 @@ export const ALL_MODELS: MachineModel[] = [
     "thicknessRange": "20–150 µ",
     "maxOutputKgHr": "140–170 KG/HR",
     "screwLdRatio": "30:1",
-    "extruderMotorRating": "30/40",
+    "extruderMotorRating": "30/50",
     "dieSizeHmLd": "300 MM",
     "airRingBlowerRating": "10 HP",
     "mainNipDrive": "2 HP",
@@ -4345,7 +4347,7 @@ export const ALL_MODELS: MachineModel[] = [
     "extruderMotorRating": "60/75/60",
     "screwLdRatio": "30:1",
     "dieSizeHmLd": "375 mm",
-    "layflatWidthMm": 1850,
+    "layflatWidthMm": 1750,
     "airRingBlowerRating": "20 HP",
     "bubbleCage": "6 SEGMENT 4 ROW - MOTORIZED",
     "additionalNip": "CONNECTED TO WINDER",
@@ -4453,7 +4455,7 @@ export const ALL_MODELS: MachineModel[] = [
           "techDesc": {
             "Design": "Dual Lip Air Ring",
             "Size": "375 mm",
-            "Construcion": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "20 HP AC variable frequency drive.",
             "Additional details": "Differential pressure gauge and temperature gauge to record and setting the bubble. Aerodynamic shaped Air distributor."
           }
@@ -4503,7 +4505,7 @@ export const ALL_MODELS: MachineModel[] = [
         "id": "winder-surface-dynamic",
         "qty": 1,
         "metadata": {
-          "scopeDesc": "One Secondary nip with edge slitting assembly and edge trimming assembly. Secondary Nip with 2 HP AC Drive. Post Extrusion Gearmotor will be Bonvario, Italy. Two Surface Winders of 2250 mm film width. Manual roll change over mechanism, digital length counter, 4 nos.- 3\" Air shaft, bow roller, 2 HP AC Motor and Drive.",
+          "scopeDesc": "One Secondary nip with edge slitting assembly and edge trimming assembly. Secondary Nip with 2 HP AC Drive. Post Extrusion Gearmotor will be Bonvario, Italy. Two Surface Winders of 1750 mm film width. Manual roll change over mechanism, digital length counter, 4 nos.- 3\" Air shaft, bow roller, 2 HP AC Motor and Drive.",
           "techDesc": {
             "Additional Nip": "02 Nos. mounted in bearings. One chrome plated roller and one rubber roller movable pneumatically.",
             "Edge slit assembly": "Highly efficient design for trouble free operation reduces trim wastage.",
@@ -4653,7 +4655,7 @@ export const ALL_MODELS: MachineModel[] = [
           "techDesc": {
             "Design": "Dual Lip Air Ring",
             "Size": "350 mm",
-            "Construcion": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "20 HP AC variable frequency drive.",
             "Additional details": "Differential pressure gauge and temperature gauge to record and setting the bubble. Aerodynamic shaped Air distributor."
           }
@@ -4850,7 +4852,7 @@ export const ALL_MODELS: MachineModel[] = [
           "techDesc": {
             "Design": "hidden",
             "Size": "hidden",
-            "Construcion": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "20 HP AC variable frequency drive.",
             "Additional details": "Differential pressure gauge and temperature gauge to record and setting the bubble. Aerodynamic shaped Air distributor."
           }
@@ -5043,7 +5045,7 @@ export const ALL_MODELS: MachineModel[] = [
           "techDesc": {
             "Design": "hidden",
             "Size": "hidden",
-            "Construcion": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "20 HP AC variable frequency drive.",
             "Additional details": "Differential pressure gauge and temperature gauge to record and setting the bubble. Aerodynamic shaped Air distributor."
           }
@@ -5223,7 +5225,7 @@ export const ALL_MODELS: MachineModel[] = [
           "techDesc": {
             "Design": "hidden",
             "Size": "hidden",
-            "Construcion": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+            "Construction": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
             "Blower": "25 HP AC variable frequency drive.",
             "Additional details": "Differential pressure gauge and temperature gauge to record and setting the bubble. Aerodynamic shaped Air distributor."
           }

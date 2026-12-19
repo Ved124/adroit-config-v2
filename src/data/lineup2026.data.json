@@ -1,0 +1,1284 @@
+{
+ "source": "Adroit_Catalogue_Specs_Template.xlsx (15 Dec 2026) + New_models_to_fill.xlsx (16 Dec 2026)",
+ "retired": [
+  "UNOFLEX-20",
+  "UNOFLEX-24",
+  "UNOFLEX-32",
+  "UNOFLEX-36",
+  "UNOFLEX-40",
+  "UNOFLEX-40-55MM",
+  "UNOFLEX-50-65MM",
+  "UNOFLEX-72",
+  "UNOFLEX-110",
+  "DUOFLEX-20",
+  "DUOFLEX-32",
+  "DUOFLEX-36",
+  "DUOFLEX-40",
+  "DUOFLEX-50",
+  "DUOFLEX-50-65/55",
+  "INNOFLEX-1120",
+  "INNOFLEX-1370 DR",
+  "INNOFLEX-1370 ECO (45/45/45)",
+  "INNOFLEX-1370 ECO",
+  "INNOFLEX-1450 ECO",
+  "INNOFLEX-1370-170",
+  "INNOFLEX-1370-180",
+  "INNOFLEX-1450",
+  "INNOFLEX-1620",
+  "INNOFLEX-1870-220",
+  "INNOFLEX-1870-250",
+  "INNOFLEX-1970",
+  "INNOFLEX-2120",
+  "INNOFLEX-2370",
+  "INNOFLEX-2620",
+  "INNOFLEX-1870 IBC",
+  "INNOFLEX-1970 IBC",
+  "INNOFLEX-2120 IBC",
+  "INNOFLEX-2370 IBC",
+  "UNOFLEX-50",
+  "DUOFLEX-24",
+  "INNOFLEX-1370 HO",
+  "INNOFLEX-2370 IBC (75/75/75)"
+ ],
+ "models": [
+  {
+   "code": "UNOFLEX-500",
+   "machineType": "mono",
+   "from": "UNOFLEX-20",
+   "priceSizeKey": "U20",
+   "rollerWidthMm": 500,
+   "layflatWidthMm": 450,
+   "layflatMinMm": 200,
+   "screws": [
+    35
+   ],
+   "motorsKw": [
+    5.5
+   ],
+   "die": 100,
+   "fields": {
+    "screwDiameter": "35 MM",
+    "screwLdRatio": "28:1",
+    "extruderMotorRating": "5.5",
+    "dieSizeHmLd": "100 MM",
+    "thicknessRange": "15–70 µ",
+    "maxOutputKgHr": "20–25 KG/HR",
+    "mainNipLineSpeed": "7–60 MPM",
+    "overallDimensions": "3m L x 3m W x 2.8m H",
+    "totalConnectedLoadKw": "27 KW"
+   }
+  },
+  {
+   "code": "UNOFLEX-600",
+   "machineType": "mono",
+   "from": "UNOFLEX-24",
+   "priceSizeKey": "U24",
+   "rollerWidthMm": 600,
+   "layflatWidthMm": 550,
+   "layflatMinMm": 250,
+   "screws": [
+    40
+   ],
+   "motorsKw": [
+    11
+   ],
+   "die": 100,
+   "fields": {
+    "screwDiameter": "40 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "11",
+    "dieSizeHmLd": "100 MM",
+    "thicknessRange": "15–70 µ",
+    "maxOutputKgHr": "25–30 KG/HR",
+    "mainNipLineSpeed": "7–60 MPM",
+    "overallDimensions": "3m L x 3m W x 2.8m H",
+    "totalConnectedLoadKw": "27 KW"
+   }
+  },
+  {
+   "code": "UNOFLEX-800",
+   "machineType": "mono",
+   "from": "UNOFLEX-32",
+   "priceSizeKey": "U32",
+   "rollerWidthMm": 800,
+   "layflatWidthMm": 750,
+   "layflatMinMm": 300,
+   "screws": [
+    45
+   ],
+   "motorsKw": [
+    15
+   ],
+   "die": 150,
+   "fields": {
+    "screwDiameter": "45 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "15",
+    "dieSizeHmLd": "150 MM",
+    "thicknessRange": "15–70 µ",
+    "maxOutputKgHr": "45–55 KG/HR",
+    "mainNipLineSpeed": "7–60 MPM",
+    "overallDimensions": "5m L x 3.5m W x 5m H",
+    "totalConnectedLoadKw": "37 KW"
+   }
+  },
+  {
+   "code": "UNOFLEX-900",
+   "machineType": "mono",
+   "from": "UNOFLEX-36",
+   "priceSizeKey": "U36",
+   "rollerWidthMm": 900,
+   "layflatWidthMm": 850,
+   "layflatMinMm": 350,
+   "screws": [
+    45
+   ],
+   "motorsKw": [
+    15
+   ],
+   "die": 150,
+   "fields": {
+    "screwDiameter": "45 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "15",
+    "dieSizeHmLd": "150 MM",
+    "thicknessRange": "20–100 µ",
+    "maxOutputKgHr": "45–55 KG/HR",
+    "mainNipLineSpeed": "7–60 MPM",
+    "overallDimensions": "5m L x 3.5m W x 5m H",
+    "totalConnectedLoadKw": "37 KW"
+   }
+  },
+  {
+   "code": "UNOFLEX-1000-α",
+   "machineType": "mono",
+   "from": "UNOFLEX-40",
+   "priceSizeKey": "U40",
+   "rollerWidthMm": 1000,
+   "layflatWidthMm": 950,
+   "layflatMinMm": 450,
+   "screws": [
+    45
+   ],
+   "motorsKw": [
+    15
+   ],
+   "die": 250,
+   "fields": {
+    "screwDiameter": "45 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "15",
+    "dieSizeHmLd": "250 MM",
+    "thicknessRange": "20–100 µ",
+    "maxOutputKgHr": "45–55 KG/HR",
+    "mainNipLineSpeed": "7–60 MPM",
+    "overallDimensions": "5m L x 3.5m W x 5.5m H",
+    "totalConnectedLoadKw": "39 KW"
+   }
+  },
+  {
+   "code": "UNOFLEX-1000-β",
+   "machineType": "mono",
+   "from": "UNOFLEX-40-55MM",
+   "priceSizeKey": "U40",
+   "rollerWidthMm": 1000,
+   "layflatWidthMm": 950,
+   "layflatMinMm": 450,
+   "screws": [
+    55
+   ],
+   "motorsKw": [
+    30
+   ],
+   "die": 250,
+   "fields": {
+    "screwDiameter": "55 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "30",
+    "dieSizeHmLd": "250 MM",
+    "thicknessRange": "20–100 µ",
+    "maxOutputKgHr": "70–90 KG/HR",
+    "mainNipLineSpeed": "7–60 MPM",
+    "overallDimensions": "5m L x 3.5m W x 5.5m H",
+    "totalConnectedLoadKw": "48 KW"
+   }
+  },
+  {
+   "code": "UNOFLEX-1370",
+   "machineType": "mono",
+   "from": "UNOFLEX-50-65MM",
+   "priceSizeKey": "U50",
+   "rollerWidthMm": 1370,
+   "layflatWidthMm": 1250,
+   "layflatMinMm": 750,
+   "screws": [
+    65
+   ],
+   "motorsKw": [
+    37
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "65 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "37",
+    "dieSizeHmLd": "300 MM",
+    "thicknessRange": "20–100 µ",
+    "maxOutputKgHr": "100–120 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "6m L x 5m W x 6m H",
+    "totalConnectedLoadKw": "70 KW"
+   }
+  },
+  {
+   "code": "UNOFLEX-1625",
+   "machineType": "mono",
+   "ref": "UNOFLEX-72",
+   "priceSizeKey": "U72",
+   "rollerWidthMm": 1625,
+   "layflatWidthMm": 1500,
+   "layflatMinMm": 800,
+   "screws": [
+    75
+   ],
+   "motorsKw": [
+    57
+   ],
+   "die": 350,
+   "fields": {
+    "screwDiameter": "75 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "57",
+    "dieSizeHmLd": "350 MM",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "160–200 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "7.5m L x 6m W x 7m H",
+    "totalConnectedLoadKw": "95 KW"
+   },
+   "basePrice": 4600000,
+   "addonPrices": {
+    "winder-manual-back-to-back-dynamic": 650000,
+    "die-rotation-addon": 250000,
+    "additional-lip-set-addon": 375000,
+    "addon-air-shaft-dynamic": 41000,
+    "corona-dynamic": 180000,
+    "heat-exchanger-uno": 160000,
+    "hopper-loader-uno-dynamic": 75000
+   }
+  },
+  {
+   "code": "UNOFLEX-1870",
+   "machineType": "mono",
+   "from": "UNOFLEX-72",
+   "priceSizeKey": "U72",
+   "rollerWidthMm": 1870,
+   "layflatWidthMm": 1750,
+   "layflatMinMm": 1000,
+   "screws": [
+    75
+   ],
+   "motorsKw": [
+    75
+   ],
+   "die": 400,
+   "fields": {
+    "screwDiameter": "75 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "75",
+    "dieSizeHmLd": "400 MM",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "180–200 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "10m L x 6m W x 9.5m H",
+    "totalConnectedLoadKw": "118 KW"
+   }
+  },
+  {
+   "code": "UNOFLEX-2370",
+   "machineType": "mono",
+   "ref": "UNOFLEX-110",
+   "priceSizeKey": "U110",
+   "rollerWidthMm": 2370,
+   "layflatWidthMm": 2250,
+   "layflatMinMm": 1200,
+   "screws": [
+    90
+   ],
+   "motorsKw": [
+    112
+   ],
+   "die": 550,
+   "fields": {
+    "screwDiameter": "90 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "112",
+    "dieSizeHmLd": "550 MM",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "240–260 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "12m L x 6m W x 10m H",
+    "totalConnectedLoadKw": "132 KW"
+   },
+   "basePrice": 9500000,
+   "addonPrices": {
+    "winder-manual-back-to-back-dynamic": 1250000,
+    "die-rotation-addon": 315000,
+    "additional-lip-set-addon": 635000,
+    "addon-air-shaft-dynamic": 64000,
+    "corona-dynamic": 360000,
+    "heat-exchanger-uno": 250000,
+    "hopper-loader-uno-dynamic": 75000
+   }
+  },
+  {
+   "code": "UNOFLEX-2620",
+   "machineType": "mono",
+   "from": "UNOFLEX-110",
+   "priceSizeKey": "U110",
+   "rollerWidthMm": 2620,
+   "layflatWidthMm": 2500,
+   "layflatMinMm": 1350,
+   "screws": [
+    90
+   ],
+   "motorsKw": [
+    112
+   ],
+   "die": 600,
+   "fields": {
+    "screwDiameter": "90 MM",
+    "screwLdRatio": "30:1",
+    "extruderMotorRating": "112",
+    "dieSizeHmLd": "600 MM",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "240–260 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "12m L x 6m W x 10m H",
+    "totalConnectedLoadKw": "132 KW"
+   }
+  },
+  {
+   "code": "DUOFLEX-500",
+   "machineType": "aba",
+   "from": "DUOFLEX-20",
+   "priceSizeKey": "D20",
+   "rollerWidthMm": 500,
+   "layflatWidthMm": 450,
+   "layflatMinMm": 200,
+   "screws": [
+    35,
+    35
+   ],
+   "motorsKw": [
+    5.5,
+    5.5
+   ],
+   "die": 100,
+   "fields": {
+    "screwDiameter": "35/35 MM",
+    "screwLdRatio": "28:1/28:1",
+    "extruderMotorRating": "5.5/5.5",
+    "dieSizeHmLd": "100 MM",
+    "thicknessRange": "15–70 µ",
+    "maxOutputKgHr": "40–50 KG/HR",
+    "mainNipLineSpeed": "8–60 MPM",
+    "overallDimensions": "3m L x 3m W x 2.8m H",
+    "totalConnectedLoadKw": "40 KW"
+   }
+  },
+  {
+   "code": "DUOFLEX-800",
+   "machineType": "aba",
+   "from": "DUOFLEX-32",
+   "priceSizeKey": "D32",
+   "rollerWidthMm": 800,
+   "layflatWidthMm": 750,
+   "layflatMinMm": 300,
+   "screws": [
+    35,
+    45
+   ],
+   "motorsKw": [
+    5.5,
+    15
+   ],
+   "die": 150,
+   "fields": {
+    "screwDiameter": "35/45 MM",
+    "screwLdRatio": "28:1/30:1",
+    "extruderMotorRating": "5.5/15",
+    "dieSizeHmLd": "150 MM",
+    "thicknessRange": "15–100 µ",
+    "maxOutputKgHr": "60–80 KG/HR",
+    "mainNipLineSpeed": "8–60 MPM",
+    "overallDimensions": "5m L x 3.5m W x 5m H",
+    "totalConnectedLoadKw": "48 KW"
+   }
+  },
+  {
+   "code": "DUOFLEX-900",
+   "machineType": "aba",
+   "from": "DUOFLEX-36",
+   "priceSizeKey": "D36",
+   "rollerWidthMm": 900,
+   "layflatWidthMm": 850,
+   "layflatMinMm": 350,
+   "screws": [
+    35,
+    45
+   ],
+   "motorsKw": [
+    5.5,
+    15
+   ],
+   "die": 200,
+   "fields": {
+    "screwDiameter": "35/45 MM",
+    "screwLdRatio": "28:1/30:1",
+    "extruderMotorRating": "5.5/15",
+    "dieSizeHmLd": "200 MM",
+    "thicknessRange": "15–100 µ",
+    "maxOutputKgHr": "60–80 KG/HR",
+    "mainNipLineSpeed": "8–60 MPM",
+    "overallDimensions": "5m L x 3.5m W x 5m H",
+    "totalConnectedLoadKw": "58 KW"
+   }
+  },
+  {
+   "code": "DUOFLEX-1000",
+   "machineType": "aba",
+   "from": "DUOFLEX-40",
+   "priceSizeKey": "D40",
+   "rollerWidthMm": 1000,
+   "layflatWidthMm": 950,
+   "layflatMinMm": 450,
+   "screws": [
+    40,
+    45
+   ],
+   "motorsKw": [
+    11,
+    15
+   ],
+   "die": 200,
+   "fields": {
+    "screwDiameter": "40/45 MM",
+    "screwLdRatio": "30:1/30:1",
+    "extruderMotorRating": "11/15",
+    "dieSizeHmLd": "200 MM",
+    "thicknessRange": "15–100 µ",
+    "maxOutputKgHr": "70–90 KG/HR",
+    "mainNipLineSpeed": "8–60 MPM",
+    "overallDimensions": "5m L x 3.5m W x 5.5m H",
+    "totalConnectedLoadKw": "58 KW"
+   }
+  },
+  {
+   "code": "DUOFLEX-1370",
+   "machineType": "aba",
+   "from": "DUOFLEX-50",
+   "priceSizeKey": "D50",
+   "rollerWidthMm": 1370,
+   "layflatWidthMm": 1250,
+   "layflatMinMm": 700,
+   "screws": [
+    45,
+    55
+   ],
+   "motorsKw": [
+    15,
+    30
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "45/55 MM",
+    "screwLdRatio": "30:1/30:1",
+    "extruderMotorRating": "15/30",
+    "dieSizeHmLd": "300 MM",
+    "thicknessRange": "20–100 µ",
+    "maxOutputKgHr": "100–120 KG/HR",
+    "mainNipLineSpeed": "8–70 MPM",
+    "overallDimensions": "6m L x 5m W x 6m H",
+    "totalConnectedLoadKw": "76 KW"
+   }
+  },
+  {
+   "code": "DUOFLEX-1625",
+   "machineType": "aba",
+   "from": "DUOFLEX-50-65/55",
+   "priceSizeKey": "D50",
+   "rollerWidthMm": 1625,
+   "layflatWidthMm": 1500,
+   "layflatMinMm": 850,
+   "screws": [
+    55,
+    65
+   ],
+   "motorsKw": [
+    30,
+    45
+   ],
+   "die": 350,
+   "fields": {
+    "screwDiameter": "55/65 MM",
+    "screwLdRatio": "30:1/30:1",
+    "extruderMotorRating": "30/45",
+    "dieSizeHmLd": "350 MM",
+    "thicknessRange": "20–100 µ",
+    "maxOutputKgHr": "160–180 KG/HR",
+    "mainNipLineSpeed": "8–70 MPM",
+    "overallDimensions": "9m L x 6m W x 6.5m H",
+    "totalConnectedLoadKw": "120 KW"
+   }
+  },
+  {
+   "code": "ECOFLEX-ⓓ-1120",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1120",
+   "rollerWidthMm": 1120,
+   "layflatWidthMm": 1000,
+   "layflatMinMm": 600,
+   "screws": [
+    40,
+    40,
+    40
+   ],
+   "motorsKw": [
+    11,
+    11,
+    11
+   ],
+   "die": 225,
+   "fields": {
+    "screwDiameter": "40/40/40",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "11/11/11",
+    "dieSizeHmLd": "225 mm",
+    "thicknessRange": "20–100 µ",
+    "maxOutputKgHr": "80–100 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9m L x 6m W x 6m H",
+    "totalConnectedLoadKw": "67 KW"
+   }
+  },
+  {
+   "code": "ECOFLEX-ⓓ-1370",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1370 DR",
+   "rollerWidthMm": 1370,
+   "layflatWidthMm": 1250,
+   "layflatMinMm": 750,
+   "screws": [
+    45,
+    45,
+    45
+   ],
+   "motorsKw": [
+    15,
+    15,
+    15
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "45/45/45",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "15/15/15",
+    "dieSizeHmLd": "300 mm",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "120–140 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9m L x 6m W x 7m H",
+    "totalConnectedLoadKw": "90 KW"
+   }
+  },
+  {
+   "code": "ECOFLEX-1370-α",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1370 ECO (45/45/45)",
+   "rollerWidthMm": 1370,
+   "layflatWidthMm": 1250,
+   "layflatMinMm": 750,
+   "screws": [
+    45,
+    45,
+    45
+   ],
+   "motorsKw": [
+    15,
+    15,
+    15
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "45/45/45",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "15/15/15",
+    "dieSizeHmLd": "300 mm",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "120–140 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9m L x 6m W x 8.5m H",
+    "totalConnectedLoadKw": "90 KW"
+   }
+  },
+  {
+   "code": "ECOFLEX-1370-β",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1370 ECO",
+   "rollerWidthMm": 1370,
+   "layflatWidthMm": 1250,
+   "layflatMinMm": 750,
+   "screws": [
+    45,
+    55,
+    45
+   ],
+   "motorsKw": [
+    15,
+    30,
+    15
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "45/55/45",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "15/30/15",
+    "dieSizeHmLd": "300 mm",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "160–180 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9m L x 6m W x 8.5m H",
+    "totalConnectedLoadKw": "108 KW"
+   }
+  },
+  {
+   "code": "ECOFLEX-1450",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1450 ECO",
+   "rollerWidthMm": 1450,
+   "layflatWidthMm": 1350,
+   "layflatMinMm": 850,
+   "screws": [
+    45,
+    55,
+    45
+   ],
+   "motorsKw": [
+    15,
+    30,
+    15
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "45/55/45",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "15/30/15",
+    "dieSizeHmLd": "300 mm",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "160–180 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9m L x 6m W x 8.5m H",
+    "totalConnectedLoadKw": "108 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-1370-α",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1370-170",
+   "rollerWidthMm": 1370,
+   "layflatWidthMm": 1250,
+   "layflatMinMm": 750,
+   "screws": [
+    45,
+    55,
+    45
+   ],
+   "motorsKw": [
+    15,
+    30,
+    15
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "45/55/45",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "15/30/15",
+    "dieSizeHmLd": "300 mm",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "160–180 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9.5m L x 6m W x 8.5m H",
+    "totalConnectedLoadKw": "108 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-1370-β",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1370-180",
+   "rollerWidthMm": 1370,
+   "layflatWidthMm": 1250,
+   "layflatMinMm": 750,
+   "screws": [
+    50,
+    50,
+    50
+   ],
+   "motorsKw": [
+    22,
+    22,
+    22
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "50/50/50",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "22/22/22",
+    "dieSizeHmLd": "300 mm",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "150–180 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9.5m L x 6m W x 8.5m H",
+    "totalConnectedLoadKw": "138 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-1450-α",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1450",
+   "rollerWidthMm": 1450,
+   "layflatWidthMm": 1350,
+   "layflatMinMm": 850,
+   "screws": [
+    45,
+    55,
+    45
+   ],
+   "motorsKw": [
+    15,
+    30,
+    15
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "45/55/45",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "15/30/15",
+    "dieSizeHmLd": "300 mm",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "160–180 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9.5m L x 6m W x 8.5m H",
+    "totalConnectedLoadKw": "108 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-1450-β",
+   "machineType": "3layer",
+   "ref": "INNOFLEX-1450",
+   "rollerWidthMm": 1450,
+   "layflatWidthMm": 1350,
+   "layflatMinMm": 850,
+   "screws": [
+    45,
+    65,
+    45
+   ],
+   "motorsKw": [
+    15,
+    45,
+    15
+   ],
+   "die": 300,
+   "fields": {
+    "screwDiameter": "45/65/45",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "15/45/15",
+    "dieSizeHmLd": "300 mm",
+    "thicknessRange": "20–150 µ",
+    "maxOutputKgHr": "180–200 KG/HR",
+    "mainNipLineSpeed": "8–80 MPM",
+    "overallDimensions": "9.5m L x 6m W x 8.5m H",
+    "totalConnectedLoadKw": "135 KW"
+   },
+   "basePrice": 9651000,
+   "addonPrices": {
+    "corona-dynamic": 485000,
+    "webguide-dynamic": 190000,
+    "hopper-loader-300kg": 195000,
+    "optional-gravimetric-system": 1125000,
+    "optional-plc-control": 175000,
+    "optional-pbt-alu-rollers": 180000,
+    "optional-chain-pulley-block": 250000,
+    "optional-melt-temp-indicator": 185000,
+    "optional-static-eliminator": 75000,
+    "optional-manual-to-auto-changeover": 750000
+   }
+  },
+  {
+   "code": "INNOFLEX-1625",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1620",
+   "rollerWidthMm": 1625,
+   "layflatWidthMm": 1500,
+   "layflatMinMm": 900,
+   "screws": [
+    50,
+    65,
+    50
+   ],
+   "motorsKw": [
+    22,
+    45,
+    22
+   ],
+   "die": 325,
+   "fields": {
+    "screwDiameter": "50/65/50",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "22/45/22",
+    "dieSizeHmLd": "325 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "180–220 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "11m L x 6m W x 10.5m H",
+    "totalConnectedLoadKw": "165 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-1870-α",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1870-220",
+   "rollerWidthMm": 1870,
+   "layflatWidthMm": 1750,
+   "layflatMinMm": 1000,
+   "screws": [
+    55,
+    55,
+    55
+   ],
+   "motorsKw": [
+    30,
+    30,
+    30
+   ],
+   "die": 375,
+   "fields": {
+    "screwDiameter": "55/55/55",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "30/30/30",
+    "dieSizeHmLd": "375 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "180–220 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "13.6m L x 7m W x 12.5m H",
+    "totalConnectedLoadKw": "165 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-1870-β",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1870-250",
+   "rollerWidthMm": 1870,
+   "layflatWidthMm": 1750,
+   "layflatMinMm": 1000,
+   "screws": [
+    55,
+    65,
+    55
+   ],
+   "motorsKw": [
+    30,
+    45,
+    30
+   ],
+   "die": 400,
+   "fields": {
+    "screwDiameter": "55/65/55",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "30/45/30",
+    "dieSizeHmLd": "400 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "200–250 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "13.6m L x 7m W x 12.5m H",
+    "totalConnectedLoadKw": "195 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-1970",
+   "machineType": "3layer",
+   "from": "INNOFLEX-1970",
+   "rollerWidthMm": 1970,
+   "layflatWidthMm": 1850,
+   "layflatMinMm": 1100,
+   "screws": [
+    55,
+    65,
+    55
+   ],
+   "motorsKw": [
+    30,
+    45,
+    30
+   ],
+   "die": 400,
+   "fields": {
+    "screwDiameter": "55/65/55",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "30/45/30",
+    "dieSizeHmLd": "400 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "200–250 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "13.6m L x 7m W x 12.5m H",
+    "totalConnectedLoadKw": "195 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-2130",
+   "machineType": "3layer",
+   "from": "INNOFLEX-2120",
+   "rollerWidthMm": 2130,
+   "layflatWidthMm": 2000,
+   "layflatMinMm": 1200,
+   "screws": [
+    55,
+    65,
+    55
+   ],
+   "motorsKw": [
+    30,
+    45,
+    30
+   ],
+   "die": 450,
+   "fields": {
+    "screwDiameter": "55/65/55",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "30/45/30",
+    "dieSizeHmLd": "450 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "260–290 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "13.6m L x 7m W x 14m H",
+    "totalConnectedLoadKw": "225 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-2260",
+   "machineType": "3layer",
+   "ref": "INNOFLEX-2370",
+   "rollerWidthMm": 2260,
+   "layflatWidthMm": 2150,
+   "layflatMinMm": 1300,
+   "screws": [
+    65,
+    65,
+    65
+   ],
+   "motorsKw": [
+    45,
+    45,
+    45
+   ],
+   "die": 500,
+   "fields": {
+    "screwDiameter": "65/65/65",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "45/45/45",
+    "dieSizeHmLd": "500 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "280–300 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "14m L x 8m W x 14m H",
+    "totalConnectedLoadKw": "295 KW"
+   },
+   "basePrice": 18125000,
+   "addonPrices": {
+    "corona-dynamic": 1185000,
+    "webguide-dynamic": 290000,
+    "hopper-loader-300kg": 235000,
+    "optional-gravimetric-system": 1250000,
+    "optional-plc-control": 175000,
+    "optional-pbt-alu-rollers": 210000,
+    "optional-chain-pulley-block": 360000,
+    "optional-melt-temp-indicator": 185000,
+    "optional-static-eliminator": 120000,
+    "optional-manual-to-auto-changeover": 1015000
+   }
+  },
+  {
+   "code": "INNOFLEX-2380",
+   "machineType": "3layer",
+   "from": "INNOFLEX-2370",
+   "rollerWidthMm": 2380,
+   "layflatWidthMm": 2250,
+   "layflatMinMm": 1400,
+   "screws": [
+    65,
+    65,
+    65
+   ],
+   "motorsKw": [
+    45,
+    45,
+    45
+   ],
+   "die": 525,
+   "fields": {
+    "screwDiameter": "65/65/65",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "45/45/45",
+    "dieSizeHmLd": "525 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "280–300 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "14m L x 8m W x 14m H",
+    "totalConnectedLoadKw": "295 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-2640",
+   "machineType": "3layer",
+   "from": "INNOFLEX-2620",
+   "rollerWidthMm": 2640,
+   "layflatWidthMm": 2500,
+   "layflatMinMm": 1500,
+   "screws": [
+    55,
+    75,
+    55
+   ],
+   "motorsKw": [
+    30,
+    75,
+    30
+   ],
+   "die": 550,
+   "fields": {
+    "screwDiameter": "55/75/55",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "30/75/30",
+    "dieSizeHmLd": "550 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "280–300 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "14m L x 8m W x 14m H",
+    "totalConnectedLoadKw": "300 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-ⓘ-1870",
+   "machineType": "3layer",
+   "isIbc": true,
+   "from": "INNOFLEX-1870 IBC",
+   "rollerWidthMm": 1870,
+   "layflatWidthMm": 1750,
+   "layflatMinMm": 1000,
+   "screws": [
+    65,
+    75,
+    65
+   ],
+   "motorsKw": [
+    45,
+    75,
+    45
+   ],
+   "die": 400,
+   "fields": {
+    "screwDiameter": "65/75/65",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "45/75/45",
+    "dieSizeHmLd": "400 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "300–320 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "13.6m L x 7m W x 12.5m H",
+    "totalConnectedLoadKw": "295 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-ⓘ-1970",
+   "machineType": "3layer",
+   "isIbc": true,
+   "from": "INNOFLEX-1970 IBC",
+   "rollerWidthMm": 1970,
+   "layflatWidthMm": 1850,
+   "layflatMinMm": 1000,
+   "screws": [
+    55,
+    75,
+    55
+   ],
+   "motorsKw": [
+    30,
+    75,
+    30
+   ],
+   "die": 400,
+   "fields": {
+    "screwDiameter": "55/75/55",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "30/75/30",
+    "dieSizeHmLd": "400 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "280–300 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "13.6m L x 7m W x 12.5m H",
+    "totalConnectedLoadKw": "280 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-ⓘ-2120",
+   "machineType": "3layer",
+   "isIbc": true,
+   "from": "INNOFLEX-2120 IBC",
+   "rollerWidthMm": 2120,
+   "layflatWidthMm": 2000,
+   "layflatMinMm": 1300,
+   "screws": [
+    65,
+    75,
+    65
+   ],
+   "motorsKw": [
+    45,
+    75,
+    45
+   ],
+   "die": 450,
+   "fields": {
+    "screwDiameter": "65/75/65",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "45/75/45",
+    "dieSizeHmLd": "450 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "360–380 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "14m L x 8m W x 12.5m H",
+    "totalConnectedLoadKw": "300 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-ⓘ-2370",
+   "machineType": "3layer",
+   "isIbc": true,
+   "from": "INNOFLEX-2370 IBC",
+   "rollerWidthMm": 2370,
+   "layflatWidthMm": 2250,
+   "layflatMinMm": 1400,
+   "screws": [
+    65,
+    75,
+    65
+   ],
+   "motorsKw": [
+    45,
+    75,
+    45
+   ],
+   "die": 500,
+   "fields": {
+    "screwDiameter": "65/75/65",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "45/75/45",
+    "dieSizeHmLd": "500 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "410–430 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "14m L x 8m W x 13m H",
+    "totalConnectedLoadKw": "305 KW"
+   }
+  },
+  {
+   "code": "INNOFLEX-ⓘ-2620",
+   "machineType": "3layer",
+   "isIbc": true,
+   "ref": "INNOFLEX-2370 IBC (75/75/75)",
+   "rollerWidthMm": 2620,
+   "layflatWidthMm": 2500,
+   "layflatMinMm": 1500,
+   "screws": [
+    75,
+    90,
+    75
+   ],
+   "motorsKw": [
+    75,
+    112,
+    75
+   ],
+   "die": 600,
+   "fields": {
+    "screwDiameter": "75/90/75",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "75/112/75",
+    "dieSizeHmLd": "600 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "500–550 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "14m L x 8m W x 14m H",
+    "totalConnectedLoadKw": "335 KW"
+   },
+   "basePrice": 35500000,
+   "addonPrices": {
+    "corona-dynamic": 1275000,
+    "webguide-dynamic": 385000,
+    "hopper-loader-300kg": 275000,
+    "optional-gravimetric-system": 1250000,
+    "optional-plc-control": 175000,
+    "optional-pbt-alu-rollers": 210000,
+    "optional-chain-pulley-block": 360000,
+    "optional-melt-temp-indicator": 185000,
+    "optional-static-eliminator": 130000,
+    "optional-manual-to-auto-changeover": 1550000
+   }
+  },
+  {
+   "code": "INNOFLEX-ⓘ-2870",
+   "machineType": "3layer",
+   "isIbc": true,
+   "ref": "INNOFLEX-2370 IBC (75/75/75)",
+   "rollerWidthMm": 2870,
+   "layflatWidthMm": 2750,
+   "layflatMinMm": 1700,
+   "screws": [
+    75,
+    90,
+    75
+   ],
+   "motorsKw": [
+    75,
+    112,
+    75
+   ],
+   "die": 650,
+   "fields": {
+    "screwDiameter": "75/90/75",
+    "screwLdRatio": "32:1",
+    "extruderMotorRating": "75/112/75",
+    "dieSizeHmLd": "650 mm",
+    "thicknessRange": "20–200 µ",
+    "maxOutputKgHr": "500–550 KG/HR",
+    "mainNipLineSpeed": "10–100 MPM",
+    "overallDimensions": "15.5m L x 8m W x 14.5m H",
+    "totalConnectedLoadKw": "340 KW"
+   },
+   "basePrice": 37400000,
+   "addonPrices": {
+    "corona-dynamic": 1450000,
+    "webguide-dynamic": 415000,
+    "hopper-loader-300kg": 275000,
+    "optional-gravimetric-system": 1250000,
+    "optional-plc-control": 175000,
+    "optional-pbt-alu-rollers": 270000,
+    "optional-chain-pulley-block": 360000,
+    "optional-melt-temp-indicator": 185000,
+    "optional-static-eliminator": 170000,
+    "optional-manual-to-auto-changeover": 1950000
+   }
+  }
+ ]
+}

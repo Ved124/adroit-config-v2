@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { ConfigContext } from "../src/ConfigContext";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { ALL_MODELS } from "../src/data/catalogRegistry";
+import { isLineupModel } from "../src/data/lineup2026";
 import { MONO_ABA_MAIN_NIP_PRICES } from "../src/data/mainNip";
 import { MONO_ABA_TOWER_PRICES } from "../src/data/tower";
 import { MONO_ABA_MANUAL_BC_PRICES } from "../src/data/bubbleCages";
@@ -22,9 +23,12 @@ export default function SelectionPage() {
     setQty,
     openModal,
     applyModelPreset,
+    currentMachineModel,
   } = useContext(ConfigContext);
 
   const modelSizeMm = useMemo(() => {
+    // New line-up: component price tables are in mm, so size everything by lay-flat.
+    if (isLineupModel(currentMachineModel)) return String(currentMachineModel.layflatWidthMm);
     if (selectedMachineModelLabel) {
       if (selectedMachineModelLabel.startsWith("UNOFLEX-")) {
         return "U" + selectedMachineModelLabel.split("-")[1].split(" ")[0];
@@ -38,7 +42,7 @@ export default function SelectionPage() {
       }
     }
     return null;
-  }, [selectedMachineModelLabel]);
+  }, [selectedMachineModelLabel, currentMachineModel]);
 
   const [showPrices, setShowPrices] = useState(false);
 
@@ -73,7 +77,7 @@ export default function SelectionPage() {
             {selectedMachineModelLabel && !customMode && (
               <button
                 type="button"
-                onClick={() => applyModelPreset(selectedMachineModelLabel)}
+                onClick={() => applyModelPreset(selectedMachineModelLabel, { keepCurrent: true })}
                 className="ml-2 inline-flex items-center gap-1 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1 text-[11px] font-medium transition-colors"
               >
                 Reset to model preset

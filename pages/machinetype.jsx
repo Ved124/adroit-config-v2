@@ -5,6 +5,7 @@ import { useContext, useState } from "react";
 import { ConfigContext } from "../src/ConfigContext";
 import { motion } from "framer-motion";
 import { MATERIAL_HANDLING_ADDONS } from "../src/data/materialHandling";
+import { isSelectableModel } from "../src/data/lineup2026";
 import { useEffect as ReactUseEffect } from "react";
 
 function getModelLabel(model, index) {
@@ -81,6 +82,9 @@ export default function MachineTypePage() {
     setAddonQty,
     openModal,
     showPrices,
+    currentMachineModel,
+    filteredComponents,
+    addComponent,
   } = useContext(ConfigContext);
 
   const [modalModel, setModalModel] = useState(null);
@@ -88,12 +92,25 @@ export default function MachineTypePage() {
   const families = [
     { key: "mono", label: "Unoflex Monolayer" },
     { key: "aba", label: "Duoflex ABA / AB" },
-    { key: "3layer", label: "Innoflex 3 Layer" },
+    { key: "3layer", label: "Ecoflex-Innoflex 3 Layer OBC" },
+    { key: "3layer-ibc", label: "Innoflex ⓘ 3 Layer IBC" },
     { key: "5layer", label: "Innoflex 5 Layer (coming soon)", disabled: true },
     { key: "material-handling", label: "Material Handling" },
   ];
 
   const activeFamily = machineType || "mono";
+
+  // The IBC tab is a view of the 3 layer machines flagged IBC: the machine type stays "3layer".
+  // It follows the selected model, or the tab a custom build was started from.
+  const ibcTab =
+    activeFamily === "3layer" &&
+    (currentMachineModel ? !!currentMachineModel.isIbc : !!customer?.ibcFamily);
+  const activeTab = ibcTab ? "3layer-ibc" : activeFamily;
+
+  // Models shown on the active tab (retired ones stay hidden; the 3 layer family splits into OBC and IBC).
+  const tabModels = (machineModels || []).filter(
+    (m) => isSelectableModel(m) && (activeFamily !== "3layer" || !!m.isIbc === ibcTab)
+  );
 
   const handleQuotationRefChange = (e) => {
     const value = e.target.value;
@@ -107,10 +124,12 @@ export default function MachineTypePage() {
 
   const handleFamilyClick = (key) => {
     if (key === "5layer") return;
-    setMachineType(key);
+    const wantsIbc = key === "3layer-ibc";
+    setMachineType(wantsIbc ? "3layer" : key);
     setMachineModelIndex(null);
     setSelectedMachineModelLabel("");
     setCustomMode(false);
+    setCustomer((prev) => (!!prev?.ibcFamily === wantsIbc ? prev : { ...prev, ibcFamily: wantsIbc }));
   };
 
   // When user chooses a ready model -> auto fill components & go to ADD-ONS
@@ -127,6 +146,7 @@ export default function MachineTypePage() {
       machineFamily: familyKey,
       machineModel: label,
       customMachine: false,
+      ...(familyKey === "3layer" ? { ibcFamily: !!model.isIbc } : {}),
     });
 
     // IMPORTANT: use label (or whatever key you use in MODEL_PRESETS)
@@ -168,12 +188,33 @@ export default function MachineTypePage() {
     setCustomer({
       ...customer,
       machineFamily: activeFamily,
-      machineModel: `Custom ${activeFamily.toUpperCase()} configuration`,
+      machineModel: `Custom ${activeFamily.toUpperCase()}${ibcTab ? " IBC" : ""} configuration`,
       machineModelCode: "",
       quotationRef: "", // Clear model-specific ref
       ref: "",          // Clear model-specific ref
       customMachine: true,
+      ...(activeFamily === "3layer" ? { ibcFamily: ibcTab } : {}),
     });
+
+    // IBC tab: start the build with the IBC die (smallest size, change it on the next page)
+    // and the IBC System already in the line.
+    if (ibcTab) {
+      const ibcDie = (filteredComponents?.["Die Head"] || []).find((c) => c.id === "die-3layer-ibc-dynamic");
+      if (ibcDie) {
+        const size = Object.keys(ibcDie.prices || {})[0];
+        const detail = ibcDie.sizeDetails?.[size];
+        if (size) {
+          addComponent("Die Head", ibcDie, {
+            size,
+            price: ibcDie.prices[size] || 0,
+            customName: detail?.name || `${ibcDie.name} - ${size} mm`,
+            techDesc: { ...(detail?.techDesc || ibcDie.techDesc) },
+          });
+        }
+      }
+      const ibcSystem = (filteredComponents?.["IBC"] || []).find((c) => c.id === "ibc-system");
+      if (ibcSystem) addComponent("IBC", ibcSystem);
+    }
 
     router.push("/selection");
   };
@@ -213,7 +254,7 @@ export default function MachineTypePage() {
               onClick={() => handleFamilyClick(fam.key)}
               className={[
                 "px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm",
-                fam.key === activeFamily
+                fam.key === activeTab
                   ? "bg-brand-blue text-white shadow-md transform scale-105"
                   : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:border-slate-300",
                 fam.disabled ? "opacity-40 cursor-not-allowed" : "",
@@ -271,14 +312,14 @@ export default function MachineTypePage() {
                 )}
                 {activeFamily === "3layer" && (
                   <img
-                    src="/images/machines/5 layer.png"
-                    alt="Innoflex 3 Layer"
+                    src={ibcTab ? "/images/machines/3layer_ibc.png" : "/images/machines/3layer_obc.png"}
+                    alt={ibcTab ? "Innoflex ⓘ 3 Layer IBC" : "Ecoflex-Innoflex 3 Layer OBC"}
                     className="max-h-60 w-auto object-contain"
                   />
                 )}
                 {activeFamily === "5layer" && (
                   <img
-                    src="/images/machines/5 layer.png"
+                    src="/images/machines/3layer_obc.png"
                     alt="Innoflex 5 Layer"
                     className="max-h-60 w-auto object-contain"
                   />
@@ -295,157 +336,74 @@ export default function MachineTypePage() {
             {/* Right: list of models */}
             <div className="flex-1">
               <h2 className="text-xl font-bold mb-4 text-brand-blue">
-                Available Models ({machineModels.length})
+                Available Models ({tabModels.length})
               </h2>
 
-              {machineModels.length === 0 ? (
+              {tabModels.length === 0 ? (
                 <div className="text-sm text-slate-500 italic">
-                  No CSV models loaded for this family yet.
+                  No models loaded for this family yet.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4">
-                  {/* 1. Standard Models */}
-                  {activeFamily === "3layer" && (
-                    <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mt-2 mb-1">
-                      Standard Models
-                    </h3>
-                  )}
+                  {tabModels.map((model, index) => {
+                    // Find actual index in original array for handleSelectModel
+                    const originalIndex = machineModels.indexOf(model);
+                    const label = getModelLabel(model, originalIndex);
+                    const highlights = getModelHighlights(model);
+                    const isActive = originalIndex === machineModelIndex;
 
-                  {machineModels
-                    .filter((m) => !m.isIbc)
-                    .map((model, index) => {
-                      // Find actual index in original array for handleSelectModel
-                      const originalIndex = machineModels.findIndex((m) => m.code === model.code);
-                      const label = getModelLabel(model, originalIndex);
-                      const highlights = getModelHighlights(model);
-                      const isActive = originalIndex === machineModelIndex;
-
-                      return (
-                        <motion.div
-                          whileHover={{ scale: 1.01 }}
-                          key={model.code || index}
-                          className={[
-                            "rounded-xl border p-5 cursor-pointer transition-all duration-200 shadow-sm group",
-                            isActive
-                              ? "border-brand-blue bg-blue-50/50 ring-1 ring-brand-blue"
-                              : "border-slate-200 bg-white hover:border-brand-blue/50 hover:shadow-md",
-                          ].join(" ")}
-                          onClick={() => handleSelectModel(model, originalIndex)}
-                        >
-                          <div className="flex items-center justify-between gap-4">
-                            <div>
-                              <div className="font-bold text-base mb-2 text-slate-800 group-hover:text-brand-blue transition-colors">
-                                {label}
-                              </div>
-                              <div className="text-xs text-slate-500 space-y-1.5">
-                                {highlights.map((line, i) => (
-                                  <div key={i} className="flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-blue/50"></span>
-                                    {line}
-                                  </div>
-                                ))}
-                              </div>
+                    return (
+                      <motion.div
+                        whileHover={{ scale: 1.01 }}
+                        key={model.code || index}
+                        className={[
+                          "rounded-xl border p-5 cursor-pointer transition-all duration-200 shadow-sm group",
+                          isActive
+                            ? "border-brand-blue bg-blue-50/50 ring-1 ring-brand-blue"
+                            : "border-slate-200 bg-white hover:border-brand-blue/50 hover:shadow-md",
+                        ].join(" ")}
+                        onClick={() => handleSelectModel(model, originalIndex)}
+                      >
+                        <div className="flex items-center justify-between gap-4">
+                          <div>
+                            <div className="font-bold text-base mb-2 text-slate-800 group-hover:text-brand-blue transition-colors">
+                              {label}
                             </div>
-                            <div className="flex flex-col gap-2 shrink-0">
-                              <button
-                                type="button"
-                                className="px-4 py-2 rounded-lg text-xs font-medium bg-brand-blue text-white shadow-sm hover:bg-brand-dark transition-colors"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleSelectModel(model, originalIndex);
-                                }}
-                              >
-                                Select
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setModalModel({ model, label });
-                                }}
-                                className="px-4 py-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
-                              >
-                                Details
-                              </button>
+                            <div className="text-xs text-slate-500 space-y-1.5">
+                              {highlights.map((line, i) => (
+                                <div key={i} className="flex items-center gap-2">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-blue/50"></span>
+                                  {line}
+                                </div>
+                              ))}
                             </div>
                           </div>
-                        </motion.div>
-                      );
-                    })}
-
-                  {/* 2. IBC Models Section */}
-                  {activeFamily === "3layer" && machineModels.some(m => m.isIbc) && (
-                    <>
-                      <h3 className="text-sm font-semibold text-brand-blue uppercase tracking-wider mt-8 mb-1 border-b border-brand-blue/20 pb-2">
-                        IBC Models
-                      </h3>
-                      {machineModels
-                        .filter((m) => m.isIbc)
-                        .map((model, index) => {
-                          const originalIndex = machineModels.findIndex((m) => m.code === model.code);
-                          const label = getModelLabel(model, originalIndex);
-                          const highlights = getModelHighlights(model);
-                          const isActive = originalIndex === machineModelIndex;
-
-                          return (
-                            <motion.div
-                              whileHover={{ scale: 1.01 }}
-                              key={model.code || index}
-                              className={[
-                                "rounded-xl border p-5 cursor-pointer transition-all duration-200 shadow-sm group",
-                                isActive
-                                  ? "border-brand-blue bg-blue-50/50 ring-1 ring-brand-blue"
-                                  : "border-slate-200 bg-white hover:border-brand-blue/50 hover:shadow-md",
-                              ].join(" ")}
-                              onClick={() => handleSelectModel(model, originalIndex)}
+                          <div className="flex flex-col gap-2 shrink-0">
+                            <button
+                              type="button"
+                              className="px-4 py-2 rounded-lg text-xs font-medium bg-brand-blue text-white shadow-sm hover:bg-brand-dark transition-colors"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectModel(model, originalIndex);
+                              }}
                             >
-                              <div className="flex items-center justify-between gap-4">
-                                <div>
-                                  <div className="flex items-center gap-2 mb-2">
-                                    <div className="font-bold text-base text-slate-800 group-hover:text-brand-blue transition-colors">
-                                      {label}
-                                    </div>
-                                    <span className="px-2 py-0.5 rounded-full bg-brand-blue/10 text-brand-blue text-[10px] font-bold uppercase tracking-tight">
-                                      IBC Line
-                                    </span>
-                                  </div>
-                                  <div className="text-xs text-slate-500 space-y-1.5">
-                                    {highlights.map((line, i) => (
-                                      <div key={i} className="flex items-center gap-2">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-blue/50"></span>
-                                        {line}
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                                <div className="flex flex-col gap-2 shrink-0">
-                                  <button
-                                    type="button"
-                                    className="px-4 py-2 rounded-lg text-xs font-medium bg-brand-blue text-white shadow-sm hover:bg-brand-dark transition-colors"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleSelectModel(model, originalIndex);
-                                    }}
-                                  >
-                                    Select
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setModalModel({ model, label });
-                                    }}
-                                    className="px-4 py-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
-                                  >
-                                    Details
-                                  </button>
-                                </div>
-                              </div>
-                            </motion.div>
-                          );
-                        })}
-                    </>
-                  )}
+                              Select
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalModel({ model, label });
+                              }}
+                              className="px-4 py-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+                            >
+                              Details
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               )}
             </div>

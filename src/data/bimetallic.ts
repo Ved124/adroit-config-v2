@@ -14,12 +14,15 @@ export interface BimetallicAddon {
   isDynamic: boolean;
 }
 
+// Per extruder, by screw size. There is no bi-metallic option for 35 mm screws.
 export const BIMETALLIC_PRICES = {
-  "45": 50000,
+  "40": 40000,
+  "45": 45000,
   "50": 100000,
-  "55": 125000,
-  "65": 150000,
-  "75": 225000
+  "55": 150000,
+  "65": 200000,
+  "75": 450000,
+  "90": 600000
 };
 
 export const SCREW_SIZES = Object.keys(BIMETALLIC_PRICES);

@@ -15,6 +15,10 @@ import { DIE_ROTATION_PRICES, ADDITIONAL_LIP_PRICES } from "../src/data/dieAddon
 import { EPC_COMPONENTS } from "../src/data/epc";
 import { BACK_TO_BACK_PRICES, AIR_SHAFT_PRICES } from "../src/data/winderAddons";
 import { ALL_MODELS } from "../src/data/catalogRegistry";
+import {
+  isLineupModel, priceRowLabel, AIR_SHAFT_3LAYER_ID, AIR_SHAFT_3LAYER_PRICES,
+  AIR_SHAFT_QTY_CHOICES, AIR_SHAFT_DEFAULT_QTY, airShaftDefaultRow,
+} from "../src/data/lineup2026";
 export default function AddonsPage() {
   const router = useRouter();
   const {
@@ -37,13 +41,14 @@ export default function AddonsPage() {
 
     selectedMachineModelLabel, // 👈 ADD THIS
     applyModelPreset,
-    currentMachineModel,       // 👈 needed for IBC detection
+    currentMachineModel,
+    isIbcLine,                 // shared IBC check (model flag / IBC tab / IBC System selected)
   } = useContext(ConfigContext);
 
 
   const handleResetToPreset = () => {
     if (!selectedMachineModelLabel) return;
-    applyModelPreset(selectedMachineModelLabel);
+    applyModelPreset(selectedMachineModelLabel, { keepCurrent: true });
   };
 
 
@@ -56,6 +61,10 @@ export default function AddonsPage() {
   // addon dropdowns (Corona, Chiller, Web Guide, etc.) to the right value instead of
   // whatever happens to be first in that addon's price table.
   const modelSizeMm = (() => {
+    // New line-up: mono/ABA price rows come from the record, 3-layer from the lay-flat.
+    if (isLineupModel(currentMachineModel)) {
+      return currentMachineModel.priceSizeKey || String(currentMachineModel.layflatWidthMm);
+    }
     if (selectedMachineModelLabel) {
       if (selectedMachineModelLabel.startsWith("UNOFLEX-")) {
         return "U" + selectedMachineModelLabel.split("-")[1].split(" ")[0];
@@ -77,10 +86,9 @@ export default function AddonsPage() {
     return null;
   })();
 
-  // Is IBC active? True when the selected model is an IBC model OR when the IBC System
-  // addon has been manually added to the config.
-  const isIbcActive = !!currentMachineModel?.isIbc ||
-    (selectedAddons || []).some(a => a.id === "ibc-system");
+  // Is IBC active? True for IBC models, custom builds started from the IBC tab, and any
+  // line where the IBC System has been added.
+  const isIbcActive = !!isIbcLine;
 
   return (
     <div className="min-h-screen bg-brand-light text-slate-900 pt-24 sm:pt-28">
@@ -121,7 +129,7 @@ export default function AddonsPage() {
                   type="button"
                   onClick={() => {
                     if (selectedMachineModelLabel) {
-                      applyModelPreset(selectedMachineModelLabel);
+                      applyModelPreset(selectedMachineModelLabel, { keepCurrent: true });
                     }
                   }}
                   className="ml-2 inline-flex items-center gap-1 rounded-full bg-slate-100 px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 transition-colors"
@@ -160,6 +168,7 @@ export default function AddonsPage() {
                       setAddonQty={setAddonQty}
                       openModal={openModal}
                       modelSizeMm={modelSizeMm}
+                      model={currentMachineModel}
                       isIbcActive={isIbcActive}
                     />
                   ))}
@@ -199,6 +208,7 @@ function AddonCard({
   setAddonQty,
   openModal,
   modelSizeMm,
+  model,
   isIbcActive,
 }) {
   const line = getSelectedAddon(item.id);
@@ -234,10 +244,13 @@ function AddonCard({
   const isOptionalFeature = item.category === "Optional Features";
   const isGravimetric = item.id === "optional-gravimetric-system";
 
-  const brands = isCorona ? CORONA_BRANDS : (isWebGuide ? WEB_GUIDE_BRANDS : (isChiller ? CHILLER_BRANDS : (isHeatExchanger ? HEAT_EXCHANGER_BRANDS : (isDieRotation || isMixer || isMixerDryer ? ["Adroit"] : []))));
+  const isAirShaft3L = item.id === AIR_SHAFT_3LAYER_ID;
+
+  const brands = isAirShaft3L ? Object.keys(AIR_SHAFT_3LAYER_PRICES) : (isCorona ? CORONA_BRANDS : (isWebGuide ? WEB_GUIDE_BRANDS : (isChiller ? CHILLER_BRANDS : (isHeatExchanger ? HEAT_EXCHANGER_BRANDS : (isDieRotation || isMixer || isMixerDryer ? ["Adroit"] : [])))));
 
   // Local state for dynamic config
   const [selectedBrand, setSelectedBrand] = useState(brands[0] || "Adroit");
+  const [airQty, setAirQty] = useState(AIR_SHAFT_DEFAULT_QTY);
   const isConAir = selectedBrand === "Conair" || selectedBrand === "Con Air";
 
   const chillerPrices = (isAirChiller || isIbcAirChiller)
@@ -254,7 +267,9 @@ function AddonCard({
   }
 
   let prices = {};
-  if (item.prices && Object.keys(item.prices).length > 0) {
+  if (isAirShaft3L) {
+    prices = AIR_SHAFT_3LAYER_PRICES[selectedBrand] || AIR_SHAFT_3LAYER_PRICES["3 inch"];
+  } else if (item.prices && Object.keys(item.prices).length > 0) {
     prices = item.prices;
   } else if (isCorona) prices = CORONA_PRICES;
   else if (isWebGuide) prices = WEB_GUIDE_PRICES;
@@ -276,12 +291,13 @@ function AddonCard({
   // UI customization based on component type
   const isOutputBased = isMixerDryer || isMixer || isHeatExchanger;
   const isCapacityBased = isChiller && Object.keys(prices).length > 0 && Object.keys(prices)[0].includes("TR");
-  const selectorLabel = isChiller ? (isCapacityBased ? "Cooling Capacity" : "Machine Size") : (isOutputBased ? "Output" : (isBimetallic ? "Screw Size" : (isDieRotation ? "Die Size" : "Size")));
+  const rowsAreInchMachines = isLineupModel(model) && /^[UD]\d/.test(Object.keys(prices)[0] || "");
+  const selectorLabel = isAirShaft3L ? "Winder Size" : (rowsAreInchMachines ? "Machine Size" : (isChiller ? (isCapacityBased ? "Cooling Capacity" : "Machine Size") : (isOutputBased ? "Output" : (isBimetallic ? "Screw Size" : (isDieRotation ? "Die Size" : "Size")))));
   
   const hideBrandDropdown = isDieRotation || isBimetallic || isBackToBack || isAirShaft || isAdditionalLip || isHeatExchangerUno || isHeatExchangerDuo || isOptionalFeature || isGravimetric || isHopperLoaderUno || isHopperLoaderDuo || isHopperLoaderTrio || isHopperDryerB;
   const unit = isHeatExchanger || isMixerDryer || isMixer ? "kg" : (isOutputBased ? "kg/hr" : "mm");
   // For optional features the key is now a plain mm size — uses the standard formatter below
-  const formatSize = (s) => (s && (s.includes("TR") || s.includes('"'))) ? s : `${s} ${unit}`;
+  const formatSize = (s) => priceRowLabel(s, model) || ((s && (s.includes("TR") || s.includes('"'))) ? s : `${s} ${unit}`);
   const epcPrice = null;
 
   // Most dynamic addons are priced by machine model (U#/D# for mono/ABA, mm for 3-layer)
@@ -319,8 +335,11 @@ function AddonCard({
     const chosen = sizes.find((s) => s.num >= target) ?? sizes[sizes.length - 1];
     return chosen.key;
   };
+  // Roller width, for the air shaft price list (older 3-layer records only hold the lay-flat).
+  const rollerMm = model?.rollerWidthMm
+    || (model?.layflatWidthMm ? model.layflatWidthMm + (model.layflatWidthMm === 1350 ? 100 : model.layflatWidthMm === 1500 ? 125 : 120) : 0);
   const defaultSize = () =>
-    (usesModelSize && nearestToModelSize(prices)) || Object.keys(prices)[0] || "";
+    (isAirShaft3L ? airShaftDefaultRow(rollerMm) : (usesModelSize && nearestToModelSize(prices))) || Object.keys(prices)[0] || "";
 
   // item.metadata?.size is sometimes injected for an unrelated purpose (e.g. Die
   // Rotation/Additional Lip carry the die's own mm diameter there, purely for the
@@ -338,9 +357,13 @@ function AddonCard({
 
   // The EFFECTIVE size shown in UI: always prefer the saved value when selected
   // This avoids the race condition where useEffects fire in the wrong order
+  // The choice can go stale when the live price list replaces the built-in one after this card
+  // first rendered (a reload of this page): fall back to the model's own row instead of a row
+  // that no longer exists, which would price at 0.
+  const usableSize = Object.prototype.hasOwnProperty.call(prices, selectedSize) ? selectedSize : defaultSize();
   const effectiveSize = isSelected
-    ? (line?.size || line?.metadata?.size || selectedSize)
-    : selectedSize;
+    ? (line?.size || line?.metadata?.size || usableSize)
+    : usableSize;
 
   // Reset size if brand changes and the current chiller size becomes invalid
   useEffect(() => {
@@ -373,12 +396,16 @@ function AddonCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, modelSizeMm]);
 
+  // A model can carry its own price for the row that matches its size.
+  const ownPrice = model?.addonPrices?.[item.id];
+  const listPrice = ownPrice != null && effectiveSize === defaultSize() ? ownPrice : (prices[effectiveSize] || 0);
   const currentPrice = item.isDynamic
-    ? (isEpC ? (epcPrice || 0) : (prices[effectiveSize] || 0))
+    ? (isEpC ? (epcPrice || 0) : listPrice)
     : item.price || 0;
 
 
   const handleAdd = () => {
+    const selectedSize = effectiveSize; // what the card shows and prices, not a possibly stale state value
     if (item.isDynamic) {
       let customName = `${item.name} (${selectedBrand})`;
 
@@ -409,6 +436,9 @@ function AddonCard({
         // Example: Die Rotation System
         customName = `Die Rotation System`;
       }
+      else if (isAirShaft3L) {
+        customName = `${item.name} ${selectedBrand} (${selectedSize} mm)`;
+      }
       else if (isEpC) {
         // EPC: brand-only, no size
         customName = `Extrusion Process Control With Trio Loader (${selectedBrand})`;
@@ -425,9 +455,11 @@ function AddonCard({
         price: isEpC ? epcPrice : currentPrice,
         customName: customName,
         image: displayImage,
+        ...(isAirShaft3L ? { qty: airQty } : {}),
         techDesc: {
           ...item.techDesc,
-          ...((isDieRotation || isBimetallic || isBackToBack || isAirShaft || isHopperLoaderUno || isHopperLoaderDuo || isHopperDryerB || isAdditionalLip || isOptionalFeature || isGravimetric) ? {} : { "Brand": selectedBrand }),
+          ...(isAirShaft3L ? { "Shaft size": selectedBrand } : {}),
+          ...((isAirShaft3L || isDieRotation || isBimetallic || isBackToBack || isAirShaft || isHopperLoaderUno || isHopperLoaderDuo || isHopperDryerB || isAdditionalLip || isOptionalFeature || isGravimetric) ? {} : { "Brand": selectedBrand }),
           ...(isEpC ? {} : { [selectorLabel]: formatSize(selectedSize) }),
         }
       });
@@ -487,6 +519,11 @@ function AddonCard({
           {showPrices && (
             <div className="text-xs font-bold text-emerald-600 mt-1">
               ₹{currentPrice.toLocaleString("en-IN")}
+              {isAirShaft3L && (
+                <span className="font-medium text-slate-500">
+                  {" "}per shaft · {isSelected ? qty : airQty} = ₹{(currentPrice * (isSelected ? qty : airQty)).toLocaleString("en-IN")}
+                </span>
+              )}
             </div>
           )}
           <div className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">
@@ -500,7 +537,7 @@ function AddonCard({
         <div className="mt-4 grid grid-cols-2 gap-2 p-2 bg-slate-50 rounded-lg border border-slate-100">
           {!hideBrandDropdown && (
             <div className={`flex flex-col gap-1 ${isEpC ? "col-span-2" : ""}`}>
-              <span className="text-[10px] font-bold text-slate-500 uppercase px-1">Brand</span>
+              <span className="text-[10px] font-bold text-slate-500 uppercase px-1">{isAirShaft3L ? "Shaft" : "Brand"}</span>
               <select
                 disabled={isSelected}
                 value={selectedBrand}
@@ -521,6 +558,23 @@ function AddonCard({
                 className="bg-white border border-slate-200 rounded px-2 py-1 text-[11px] text-slate-800 focus:ring-1 focus:ring-brand-blue outline-none disabled:opacity-60"
               >
                 {Object.keys(prices).map(s => <option key={s} value={s}>{formatSize(s)}</option>)}
+              </select>
+            </div>
+          )}
+          {isAirShaft3L && (
+            <div className="flex flex-col gap-1 col-span-2">
+              <span className="text-[10px] font-bold text-slate-500 uppercase px-1">Quantity</span>
+              <select
+                aria-label="Air shaft quantity"
+                value={isSelected ? qty : airQty}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setAirQty(next);
+                  if (isSelected) setAddonQty(item.id, next);
+                }}
+                className="bg-white border border-slate-200 rounded px-2 py-1 text-[11px] text-slate-800 focus:ring-1 focus:ring-brand-blue outline-none"
+              >
+                {AIR_SHAFT_QTY_CHOICES.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
           )}

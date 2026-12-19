@@ -27,10 +27,18 @@ export interface OptionalFeatureAddon {
 // Keys are roller widths in mm — matches the convention used across the configurator
 // (e.g. "1125" = 1125 mm roller width, same as WEB_GUIDE_PRICES "1120", "1350", etc.)
 
+// Flat Rs 1,75,000 at every size. The wider tiers exist so the printed size label follows the
+// machine instead of falling back to "(1350 mm)" on larger machines; the price is unchanged.
 export const PLC_CONTROL_PRICES: Record<string, number> = {
   "1000": 175000,
   "1250": 175000,
   "1350": 175000,
+  "1500": 175000,
+  "1750": 175000,
+  "1850": 175000,
+  "2000": 175000,
+  "2250": 175000,
+  "2500": 175000,
 };
 
 export const PBT_ALU_ROLLERS_PRICES: Record<string, number> = {

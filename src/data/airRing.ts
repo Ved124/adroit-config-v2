@@ -232,7 +232,7 @@ export const AIR_RING_COMPONENTS: AirRingComponent[] = [
     pricingType: "size",
     prices: DR_AIR_RING_PRICES,
     techDesc: {
-      "Construcion": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+      "Construction": "Aluminum body aerodynamic type Dual air cooling ring for cooling.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
       "Blower": "20 HP AC variable frequency drive.",
       "Additional details": "Differential pressure gauge and temperature gauge to record and setting the bubble. Aerodynamic shaped Air distributor."
     },
@@ -251,7 +251,7 @@ export const AIR_RING_COMPONENTS: AirRingComponent[] = [
     pricingType: "size",
     prices: { ...ABA_AIR_RING_PRICES },
     techDesc: {
-      "Construcion": "Aluminum body aerodynamic type dual lip air cooling ring.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
+      "Construction": "Aluminum body aerodynamic type dual lip air cooling ring.\nThe airing had circular casing with many entry ports 4 efficient cooling.",
       "Blower": "7.5 HP with inlet air filter.",
     },
     scopeDesc: "Air Ring Package consisting of highly efficient air ring, distributor manifold, High Pressure 5 HP Blower.",

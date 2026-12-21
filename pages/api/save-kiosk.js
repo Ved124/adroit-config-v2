@@ -2,6 +2,36 @@ import fs from 'fs';
 import path from 'path';
 import { put } from '@vercel/blob';
 import { getNetworkIP } from '../../src/lib/networkIp';
+import { recordMeta } from '../../src/lib/pipelineStore';
+import { getCatalog } from '../../src/lib/catalogStore';
+import { discountFlag, readLimit } from '../../src/lib/discount';
+import { verifyApproval } from '../../src/lib/discountToken';
+import { ACCESS_COOKIE, ADMIN_COOKIE, roleFromTokens } from '../../src/lib/access';
+
+// What the saved quotation was worth and whether its discount was within the limit, so the leads dashboard can show
+// both without opening every file. Never allowed to make the save itself fail.
+async function noteSavedQuote(req, base, data) {
+  try {
+    const pricing = data?.pricing || {};
+    const discount = Number(pricing.discount_percent) || 0;
+    const value = Number(pricing.total_price) || Number(pricing.afterDiscount) || 0;
+    let flag = 0;
+    const limit = readLimit((await getCatalog())?.settings?.discountLimitPercent);
+    if (limit !== null && discount > limit) {
+      const role = await roleFromTokens({ accessToken: req.cookies?.[ACCESS_COOKIE], adminToken: req.cookies?.[ADMIN_COOKIE] });
+      let approved = role === 'admin';
+      if (!approved) {
+        const c = data?._restore?.customer || {};
+        const a = await verifyApproval(c.discountApproval?.token);
+        approved = a.ok && a.percent >= discount && (!a.serial || a.serial === String(c.quoteSerial || ''));
+      }
+      flag = discountFlag({ limit, discount, approved });
+    }
+    await recordMeta({ base, value, discount, flag, currency: pricing.currency === 'USD' ? 'USD' : 'INR' });
+  } catch (e) {
+    console.error('save-kiosk: could not record the quotation summary:', e.message);
+  }
+}
 
 export const config = {
   api: {
@@ -32,6 +62,7 @@ export default async function handler(req, res) {
     const baseFileName = `${safeRef}_${safeCompany}_${safeCity}_${ts}`;
     const pdfName = `${baseFileName}.pdf`;
     const jsonName = `${baseFileName}.json`;
+    await noteSavedQuote(req, baseFileName, fullContextData);
 
     // The PDF may already be uploaded (client-direct-to-Blob, used for large
     // multi-page proposals that would otherwise exceed the platform request

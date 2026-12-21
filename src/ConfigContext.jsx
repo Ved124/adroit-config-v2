@@ -64,6 +64,20 @@ export const COMPANY = {
   website: "adroitextrusion.com",
 };
 
+// The end of a quotation reference: this quotation's own number (when it has one) and its revision (01, 02 ...).
+// Choosing or resetting a model rebuilds the front of the reference but must never lose these two.
+// A brand-new quotation starts with a placeholder (AE/DOM/MW/<number of the day>): its last part is just a counter, not a revision.
+const isPlaceholderRef = (ref) => !ref || ref === "Loading..." || /\/MW\/\d+$/.test(String(ref));
+function refTail(c) {
+  const last = String(c.quotationRef || "").split("/").pop();
+  const rev = c.quoteRev
+    ? String(c.quoteRev).padStart(2, "0")
+    : !isPlaceholderRef(c.quotationRef) && /^\d{2}$/.test(last)
+      ? last
+      : "01";
+  return `${c.quoteSerial ? c.quoteSerial + "/" : ""}${rev}`;
+}
+
 const STORAGE_KEY = "adroit_configurator_v4";
 
 // Module-level cache for heavy client-side libraries to avoid ChunkLoadErrors in Next.js dev server hot-reloads
@@ -442,9 +456,14 @@ export function ConfigProvider({ children }) {
       if (isInitial || isStandard) {
         // Upgrade legacy format and normalize sequence (ensure 2 digits)
         const parts = (prev.quotationRef || "").split('/');
+        // last part = revision of this customer's quotation (01 first quote, 02 first revision ...)
         let seq = parts.pop() || "01";
-        if (seq.length > 2) seq = seq.slice(-2);
+        if (prev.quoteRev) seq = String(prev.quoteRev).padStart(2, '0');
+        else if (isPlaceholderRef(prev.quotationRef)) seq = "01";
+        else if (seq.length > 2) seq = seq.slice(-2);
         else seq = seq.padStart(2, '0');
+        // this quotation's own running number sits in front of it (see ensureQuoteSerial)
+        const serialPart = prev.quoteSerial ? `${prev.quoteSerial}/` : "";
 
         let newRef = prev.quotationRef;
         if (machineType === "material-handling") {
@@ -455,7 +474,7 @@ export function ConfigProvider({ children }) {
           if (hasMixerDryer) mixPrefix = "MIXD";
           else if (hasMixerWithoutDryer) mixPrefix = "MIXWD";
 
-          newRef = `AE/${reg}/${mixPrefix}/${seq}`;
+          newRef = `AE/${reg}/${mixPrefix}/${serialPart}${seq}`;
         } else {
           // Extract roller width number or use "MW" placeholder
           const rollerMatched = String(customRollerWidth).match(/\d+/);
@@ -463,7 +482,7 @@ export function ConfigProvider({ children }) {
 
           const prefix = refLetter(currentMachineModel, machineType);
 
-          newRef = `AE/${reg}/${prefix}${roller}/${seq}`;
+          newRef = `AE/${reg}/${prefix}${roller}/${serialPart}${seq}`;
         }
 
         if (newRef !== prev.quotationRef) {
@@ -472,7 +491,55 @@ export function ConfigProvider({ children }) {
       }
       return prev;
     });
-  }, [customer.region, customRollerWidth, machineType, selectedAddons, currentMachineModel]);
+  }, [customer.region, customer.quoteSerial, customer.quoteRev, customRollerWidth, machineType, selectedAddons, currentMachineModel]);
+
+  // Every new quotation gets its own running number (AE/DOM/U800/1001/01): given out once by the server, kept when
+  // the model or add-ons change, and never reused. The last part (01, 02 ...) stays what it always meant: the
+  // revision of that customer's quotation. A reopened saved quotation keeps the numbers it already had. If the
+  // server cannot be reached (exhibition WiFi) a number that cannot repeat is made on the spot (starts with X).
+  const customerRef = useRef(customer);
+  customerRef.current = customer;
+  const serialInflight = useRef(false);
+  async function ensureQuoteSerial() {
+    const c = customerRef.current;
+    if (c.quoteSerial || c.isImported || serialInflight.current) return;
+    serialInflight.current = true;
+    let serial = "";
+    try {
+      const res = await fetch("/api/quote-serial", { method: "POST" });
+      if (res.ok) serial = String((await res.json()).serial || "");
+    } catch {
+      /* offline: handled below */
+    }
+    if (!serial) serial = "X" + Date.now().toString(36).toUpperCase().slice(-7);
+    setCustomer((prev) => (prev.quoteSerial || prev.isImported ? prev : { ...prev, quoteSerial: serial }));
+    serialInflight.current = false;
+  }
+
+  // "Revised quotation": same customer and number, last part goes 01 -> 02 -> 03. Only on request, never by itself.
+  async function reviseQuote() {
+    const c = customerRef.current;
+    const head = String(c.quotationRef || "").split("/");
+    const current = parseInt(head.pop(), 10) || 1;
+    let next = current + 1;
+    if (c.quoteSerial) {
+      // the server keeps count per number, so two people revising the same quotation cannot both get 02
+      try {
+        const res = await fetch("/api/quote-serial", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "revise", serial: c.quoteSerial }) });
+        if (res.ok) next = Math.max(next, parseInt((await res.json()).rev, 10) || 0);
+      } catch {
+        /* offline: counted here */
+      }
+    }
+    const rev = String(next).padStart(2, "0");
+    setCustomer((prev) => {
+      const h = String(prev.quotationRef || "").split("/");
+      h.pop();
+      const ref = [...h, rev].join("/");
+      return { ...prev, quoteRev: rev, quotationRef: ref, ref, quoteSaved: false };
+    });
+    return rev;
+  }
 
   // Helper to strip unwanted fields from techDesc
   function sanitizeTechDesc(category, techDesc) {
@@ -916,7 +983,7 @@ export function ConfigProvider({ children }) {
       setCustomRollerWidth(`${rollerNum} mm`);
       setCustomLayflat(`${machineWidth} mm`);
       setCustomer(prev => {
-        const newRef = `AE/${prev.region || "DOM"}/${refLetter(preset, preset.machineType)}${rollerNum}/01`;
+        const newRef = `AE/${prev.region || "DOM"}/${refLetter(preset, preset.machineType)}${rollerNum}/${refTail(prev)}`;
         return { ...prev, quotationRef: newRef, ref: newRef };
       });
     } else if (rollerNum > 0) {
@@ -937,7 +1004,7 @@ export function ConfigProvider({ children }) {
         let prefix = "";
         if (preset.machineType === "mono") prefix = "U";
         else if (preset.machineType === "aba") prefix = "D";
-        const newRef = `AE/${region}/${prefix}${rollerNum}/01`;
+        const newRef = `AE/${region}/${prefix}${rollerNum}/${refTail(prev)}`;
         return { ...prev, quotationRef: newRef, ref: newRef };
       });
     } else if (modelObj) {
@@ -2738,6 +2805,7 @@ export function ConfigProvider({ children }) {
           });
 
           const data = await res.json();
+          markSaved(data);
 
           // Construct the Landing Page URL
           const pdfUrl = data.url;
@@ -2791,6 +2859,12 @@ export function ConfigProvider({ children }) {
   }
 
   // ---------------- IMPORT JSON ----------------
+
+  // once a quotation is saved, a later change to it can be saved as a revision (see reviseQuote)
+  const markSaved = (result) => {
+    if (result && result.url) setCustomer((prev) => (prev.quoteSaved ? prev : { ...prev, quoteSaved: true }));
+    return result;
+  };
 
   async function saveLeadWithBase64Pdf(base64data) {
     try {
@@ -2873,7 +2947,7 @@ export function ConfigProvider({ children }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ pdfUrl: uploaded.url, fullContextData: payload })
         });
-        return await res.json();
+        return markSaved(await res.json());
       };
 
       try {
@@ -2901,7 +2975,7 @@ export function ConfigProvider({ children }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pdfBase64: base64data, fullContextData: payload })
       });
-      return await res.json();
+      return markSaved(await res.json());
     } catch (err) {
       console.error("saveLeadWithBase64Pdf error:", err);
     }
@@ -3497,6 +3571,8 @@ export function ConfigProvider({ children }) {
     machineModelIndex,
     setMachineModelIndex,
     currentMachineModel,
+    ensureQuoteSerial,
+    reviseQuote,
     isIbcLine,
     selectedMachineModelLabel,
     setSelectedMachineModelLabel,

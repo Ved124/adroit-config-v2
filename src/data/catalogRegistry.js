@@ -90,6 +90,8 @@ export let ALL_MODELS = STATIC_ALL_MODELS;
 export let COMPONENTS_DATA = buildComponentsData();
 export let ADDONS_DATA = applyLineupAddons(buildAddonsData());
 export let EXPORT_MARKUP = STATIC_EXPORT_MARKUP;
+// Highest discount (%) a salesperson may give without the admin's approval; null = no limit (the default).
+export let DISCOUNT_LIMIT = null;
 
 export let MONO_MODELS = filterByType(ALL_MODELS, "mono");
 export let ABA_MODELS = filterByType(ALL_MODELS, "aba");
@@ -103,8 +105,17 @@ export function getStaticCatalog() {
     models: STATIC_ALL_MODELS,
     components: buildComponentsData(),
     addons: applyLineupAddons(buildAddonsData()),
-    settings: { exportMarkup: STATIC_EXPORT_MARKUP },
+    // On a laptop running without the cloud (exhibition mode) the limit comes from the server's own
+    // DISCOUNT_LIMIT_PERCENT setting, since there is no admin-edited catalogue to read it from.
+    settings: { exportMarkup: STATIC_EXPORT_MARKUP, discountLimitPercent: readEnvLimit() },
   };
+}
+
+function readEnvLimit() {
+  const v = typeof process !== "undefined" ? process.env.DISCOUNT_LIMIT_PERCENT : undefined;
+  if (v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null;
 }
 
 // Called once on app boot (ConfigProvider) after a successful /api/catalog
@@ -122,5 +133,7 @@ export function applyCatalogOverride(catalog) {
   if (catalog.settings && typeof catalog.settings.exportMarkup === "number") {
     EXPORT_MARKUP = catalog.settings.exportMarkup;
   }
+  const lim = catalog.settings ? Number(catalog.settings.discountLimitPercent) : NaN;
+  DISCOUNT_LIMIT = catalog.settings && catalog.settings.discountLimitPercent !== null && catalog.settings.discountLimitPercent !== "" && Number.isFinite(lim) && lim >= 0 && lim <= 100 ? lim : null;
   return true;
 }

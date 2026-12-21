@@ -13,6 +13,12 @@ function validateSettings(updates) {
       return "exportMarkup must be a non-negative number (e.g. 1.3 for +30%).";
     }
   }
+  if (updates.discountLimitPercent !== undefined && updates.discountLimitPercent !== null) {
+    const v = updates.discountLimitPercent;
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 100) {
+      return "discountLimitPercent must be a number from 0 to 100, or empty for no limit.";
+    }
+  }
   return null;
 }
 

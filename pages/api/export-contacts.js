@@ -1,8 +1,8 @@
 // pages/api/export-contacts.js
 // Bulk-exports every captured lead as a single .vcf file so they can be
 // imported into a phone's Contacts app in one tap instead of typing each
-// lead in by hand. Unauthenticated, matching list-leads.js/save-kiosk.js —
-// this data is already fully visible with no login on /admin/leads.
+// lead in by hand. Needs a staff or admin login (middleware.js gates it
+// together with the leads dashboard).
 import { list } from "@vercel/blob";
 import fs from "fs";
 import path from "path";

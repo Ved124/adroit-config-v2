@@ -5,6 +5,7 @@ import AdminLayout from "../../components/admin/AdminLayout";
 export default function SettingsPage() {
   const [settings, setSettings] = useState(null);
   const [markupPercent, setMarkupPercent] = useState("");
+  const [discountLimit, setDiscountLimit] = useState(""); // empty = no limit
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -16,6 +17,7 @@ export default function SettingsPage() {
         const s = data.settings || { exportMarkup: 1.3 };
         setSettings(s);
         setMarkupPercent((((s.exportMarkup ?? 1.3) - 1) * 100).toFixed(0));
+        setDiscountLimit(s.discountLimitPercent === null || s.discountLimitPercent === undefined ? "" : String(s.discountLimitPercent));
       })
       .catch(() => setError("Failed to load settings"));
   }, []);
@@ -29,12 +31,18 @@ export default function SettingsPage() {
       return;
     }
     const exportMarkup = 1 + pct / 100;
+    const limitText = String(discountLimit).trim();
+    const limit = limitText === "" ? null : parseFloat(limitText);
+    if (limit !== null && (isNaN(limit) || limit < 0 || limit > 100)) {
+      setError("The discount limit must be a number from 0 to 100, or empty for no limit.");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ updates: { exportMarkup } }),
+        body: JSON.stringify({ updates: { exportMarkup, discountLimitPercent: limit } }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Save failed");
@@ -89,11 +97,35 @@ export default function SettingsPage() {
             </span>
           </div>
 
+          <h2 style={{ fontSize: "14px", fontWeight: 700, color: "#0f172a", margin: "26px 0 4px", paddingTop: "18px", borderTop: "1px solid #e2e8f0" }}>
+            Discount limit
+          </h2>
+          <p style={{ fontSize: "12px", color: "#64748b", marginBottom: "12px" }}>
+            The most a salesperson may discount a quotation on their own. Above it, the proposal cannot be downloaded
+            until you approve that quotation by entering the admin password. Leave empty for no limit.
+          </p>
+          <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#64748b", marginBottom: "6px" }}>
+            Discount limit (%)
+          </label>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.5"
+              value={discountLimit}
+              placeholder="no limit"
+              onChange={(e) => setDiscountLimit(e.target.value)}
+              style={{ width: "120px", padding: "8px 10px", borderRadius: "6px", border: "1px solid #e2e8f0", fontSize: "14px" }}
+            />
+            <span style={{ fontSize: "13px", color: "#64748b" }}>% (for example 5)</span>
+          </div>
+
           <button
             onClick={handleSave}
             disabled={saving}
             style={{
-              marginTop: "12px", padding: "9px 18px", borderRadius: "8px",
+              marginTop: "18px", padding: "9px 18px", borderRadius: "8px",
               background: saving ? "#93c5fd" : "#2563eb", color: "#fff", border: "none",
               fontWeight: 700, fontSize: "13px", cursor: saving ? "not-allowed" : "pointer",
             }}

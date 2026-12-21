@@ -25,7 +25,9 @@ export default function AdminLogin() {
         setLoading(false);
         return;
       }
-      const redirectTo = typeof router.query.next === "string" ? router.query.next : "/admin";
+      // only follow a path on this site (never an outside address)
+      const nextParam = typeof router.query.next === "string" ? router.query.next : "";
+      const redirectTo = nextParam.startsWith("/") && !nextParam.startsWith("//") && !nextParam.includes("\\") ? nextParam : "/admin";
       router.push(redirectTo);
     } catch (err) {
       setError("Network error — please try again.");

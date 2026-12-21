@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { Modal } from '../../components/ui/Modal';
 import { normalizeWhatsAppPhone } from '../../src/utils/whatsapp';
+import { enquiryKey, followUpState, shortMoney } from '../../src/lib/pipeline';
+import { FollowUpInput, HistoryModal, OwnerInput, PipelineStrip, StatusSelect, todayIso, usePipeline } from '../../components/leads/Pipeline';
 
 function buildFollowUpMessage({ name, model }) {
   return `Hi ${name || "there"}, just following up on the quotation we shared for the Adroit Extrusion ${model || "machine"}. Wanted to check if you had a chance to go through it — happy to answer any questions or make changes if needed.
@@ -22,14 +24,19 @@ function parseFilename(filename) {
   const ts = parts[parts.length - 1];
   const city = parts[parts.length - 2] === 'NoCity' ? '—' : parts[parts.length - 2];
   
-  // The user explicitly requested not to change Quote Ref, so we keep the legacy extraction.
-  const ref = parts.slice(0, parts.length - 3).join('_');
+  // A quotation number made since each quotation got its own number has 5 parts:
+  // AE_DOM_U800_1001_01 (number, then the revision 01/02...). Older ones have 4: AE_DOM_U800_01.
+  const newStyle = parts.length > 7 && /^(\d{4,8}|[A-Z]{1,2}\d{3,8}|X[0-9A-Z]{7})$/.test(parts[3]) && /^\d{2}$/.test(parts[4]);
+  const refParts = newStyle ? 5 : 4;
+
+  // The user explicitly requested not to change Quote Ref, so we keep the legacy extraction for older files.
+  const ref = newStyle ? parts.slice(0, refParts).join('_') : parts.slice(0, parts.length - 3).join('_');
   
   // Fix the company extraction: we know Quote Ref standard format is usually 4 parts (e.g. AE_DOM_XXXX_XX).
-  // Everything between the 4th part and the city is the actual company name.
+  // Everything between the end of the reference and the city is the actual company name.
   let company = '—';
-  if (parts.length > 5) {
-    company = parts.slice(4, parts.length - 2).join(' ').trim() || '—';
+  if (parts.length > refParts + 1) {
+    company = parts.slice(refParts, parts.length - 2).join(' ').trim() || '—';
   } else {
     company = parts[parts.length - 3] || '—';
   }
@@ -69,10 +76,31 @@ export default function LeadsDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
+  // follow-up pipeline: status, follow-up date and owner of each quotation
+  const pipe = usePipeline();
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | a status | 'due'
+  const [historyFor, setHistoryFor] = useState(null); // { key, title }
+  const today = todayIso();
+  const baseOf = (b) => (b.pathname || '').replace(/^data\//, '').replace(/\.json$/, '');
+  const stateOf = (b) => pipe.current[enquiryKey(baseOf(b))] || { status: 'new', followUp: '', owner: '' };
+  const isDue = (b) => { const st = stateOf(b); const f = followUpState(st.followUp, st.status, today); return f === 'overdue' || f === 'today'; };
+
   const filtered = leads.filter(b => {
     const name = b.pathname || '';
-    return name.toLowerCase().includes(search.toLowerCase());
+    if (!name.toLowerCase().includes(search.toLowerCase())) return false;
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'due') return isDue(b);
+    return stateOf(b).status === statusFilter;
   });
+  const statusCounts = {};
+  let dueCount = 0, overdueCount = 0;
+  for (const b of leads) {
+    const st = stateOf(b);
+    statusCounts[st.status] = (statusCounts[st.status] || 0) + 1;
+    const f = followUpState(st.followUp, st.status, today);
+    if (f === 'overdue') { dueCount++; overdueCount++; } else if (f === 'today') dueCount++;
+  }
+  const owners = [...new Set(Object.values(pipe.current).map(c => c.owner).filter(Boolean))].sort();
 
   const handleBackup = async () => {
     setBackingUp(true);
@@ -125,7 +153,7 @@ export default function LeadsDashboard() {
   };
 
   return (
-    <div style={{ padding: '32px 40px', fontFamily: "'Inter', system-ui, sans-serif", maxWidth: '1100px', margin: '0 auto', background: '#f8fafc', minHeight: '100vh' }}>
+    <div style={{ padding: '32px 40px', fontFamily: "'Inter', system-ui, sans-serif", maxWidth: '1500px', margin: '0 auto', background: '#f8fafc', minHeight: '100vh' }}>
       <Head>
         <title>Exhibition Leads — Adroit Configurator</title>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -161,6 +189,19 @@ export default function LeadsDashboard() {
           }}>
             ← Back to Configurator
           </Link>
+          <button
+            onClick={async () => {
+              await fetch('/api/access/logout', { method: 'POST' });
+              window.location.assign('/login');
+            }}
+            title="Sign out of this browser"
+            style={{
+              color: '#b91c1c', fontWeight: '700', fontSize: '13px', padding: '8px 16px',
+              border: '1.5px solid #fecaca', borderRadius: '8px', background: 'white', cursor: 'pointer'
+            }}
+          >
+            Log out
+          </button>
         </div>
       </div>
 
@@ -242,6 +283,13 @@ export default function LeadsDashboard() {
         )
       )}
 
+      {/* Follow-up pipeline */}
+      {pipe.problem && <p style={{ color: '#b91c1c', fontWeight: '600', fontSize: '13px', marginBottom: '10px' }}>{pipe.problem}</p>}
+      {!loading && leads.length > 0 && (
+        <PipelineStrip counts={statusCounts} dueCount={dueCount} overdueCount={overdueCount} filter={statusFilter} setFilter={setStatusFilter} />
+      )}
+      <datalist id="lead-owners">{owners.map(o => <option key={o} value={o} />)}</datalist>
+
       {/* Search */}
       <input
         placeholder="Search by company name, ref no, or city…"
@@ -272,7 +320,7 @@ export default function LeadsDashboard() {
           <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 6px' }}>
             <thead>
               <tr style={{ textAlign: 'left' }}>
-                {['Date / Time', 'Company', 'City', 'Quote Ref', 'Size', 'Actions'].map(h => (
+                {['Date / Time', 'Company', 'City', 'Quote Ref', 'Value', 'Status', 'Follow-up', 'Owner', 'Actions'].map(h => (
                   <th key={h} style={{
                     padding: '8px 12px', color: '#64748b', fontWeight: '700',
                     fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em',
@@ -290,13 +338,18 @@ export default function LeadsDashboard() {
                 const dateStr = dateObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
                 const timeStr = dateObj.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
                 // Detect machine type from ref prefix
+                const base = baseOf(blob);
+                const key = enquiryKey(base);
+                const st = pipe.current[key] || { status: 'new', followUp: '', owner: '' };
+                const meta = pipe.meta[base];
+                const due = followUpState(st.followUp, st.status, today);
                 const isMixer = ref.toLowerCase().includes('mix');
                 const machineTag = isMixer ? 'MIXER' : 'EXTRUSION';
                 const tagColor = isMixer ? '#7c3aed' : '#dc2626';
                 const tagBg = isMixer ? '#f5f3ff' : '#fef2f2';
 
                 return (
-                  <tr key={blob.url} style={{ background: 'white', borderRadius: '10px', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
+                  <tr key={blob.url} style={{ background: 'white', borderRadius: '10px', boxShadow: due === 'overdue' ? 'inset 4px 0 0 #ef4444, 0 1px 2px rgba(0,0,0,0.05)' : due === 'today' ? 'inset 4px 0 0 #f59e0b, 0 1px 2px rgba(0,0,0,0.05)' : '0 1px 2px rgba(0,0,0,0.05)' }}>
                     <td style={{ padding: '12px 12px', fontSize: '12px', color: '#475569', whiteSpace: 'nowrap' }}>
                       <strong style={{ display: 'block', color: '#0f172a', fontSize: '13px' }}>{dateStr}</strong>
                       {timeStr}
@@ -312,7 +365,28 @@ export default function LeadsDashboard() {
                     </td>
                     <td style={{ padding: '12px', fontSize: '13px', color: '#64748b' }}>{city}</td>
                     <td style={{ padding: '12px', fontSize: '12px', color: '#334155', fontFamily: 'monospace', fontWeight: '600' }}>{ref}</td>
-                    <td style={{ padding: '12px', fontSize: '12px', color: '#94a3b8' }}>{(blob.size / 1024).toFixed(1)} KB</td>
+                    <td style={{ padding: '12px', fontSize: '12px', color: '#334155', whiteSpace: 'nowrap' }}>
+                      {meta ? (
+                        <>
+                          <strong style={{ display: 'block', color: '#0f172a', fontSize: '13px' }}>{shortMoney(meta.value, meta.currency)}</strong>
+                          {meta.discount > 0 && (
+                            <span style={{ fontSize: '11px', fontWeight: '700', color: meta.flag === 2 ? '#b91c1c' : meta.flag === 1 ? '#166534' : '#64748b' }}
+                              title={meta.flag === 2 ? 'Discount above the limit and not approved' : meta.flag === 1 ? 'Discount above the limit, approved' : 'Discount'}>
+                              {meta.discount}% off{meta.flag === 2 ? ' ⚠ not approved' : meta.flag === 1 ? ' ✓ approved' : ''}
+                            </span>
+                          )}
+                        </>
+                      ) : <span style={{ color: '#cbd5e1' }}>-</span>}
+                    </td>
+                    <td style={{ padding: '12px' }}>
+                      <StatusSelect value={st.status} onChange={(v) => pipe.change(key, { status: v })} />
+                    </td>
+                    <td style={{ padding: '12px' }}>
+                      <FollowUpInput value={st.followUp} status={st.status} onChange={(v) => pipe.change(key, { followUp: v })} />
+                    </td>
+                    <td style={{ padding: '12px' }}>
+                      <OwnerInput value={st.owner} listId="lead-owners" onCommit={(v) => pipe.change(key, { owner: v })} />
+                    </td>
                     <td style={{ padding: '12px' }}>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <Link
@@ -325,6 +399,29 @@ export default function LeadsDashboard() {
                           }}
                         >
                           ✎ Fill Lead
+                        </Link>
+                        <button
+                          onClick={() => setHistoryFor({ key, title: `${company} - ${ref}` })}
+                          title="Notes and history of this lead"
+                          style={{
+                            background: '#fff', color: '#334155', border: '1.5px solid #cbd5e1',
+                            padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: '700',
+                            cursor: 'pointer', whiteSpace: 'nowrap'
+                          }}
+                        >
+                          💬 Notes{st.count ? ` (${st.count})` : ''}
+                        </button>
+                        <Link
+                          href={`/admin/proforma/edit?lead=${encodeURIComponent(blob.url)}`}
+                          title="Make a proforma invoice from this quotation"
+                          style={{
+                            background: '#7c3aed', color: 'white',
+                            padding: '6px 14px', borderRadius: '6px',
+                            textDecoration: 'none', fontSize: '12px', fontWeight: '700',
+                            display: 'inline-block', whiteSpace: 'nowrap'
+                          }}
+                        >
+                          🧾 Proforma
                         </Link>
                         <a
                           href={downloadUrl}
@@ -390,6 +487,15 @@ export default function LeadsDashboard() {
           {followUpError} <span style={{ opacity: 0.6 }}>(tap to dismiss)</span>
         </div>
       )}
+
+      <HistoryModal
+        open={!!historyFor}
+        onClose={() => setHistoryFor(null)}
+        leadKey={historyFor?.key}
+        title={historyFor?.title}
+        current={historyFor ? pipe.current[historyFor.key] : null}
+        onAddNote={(key, note) => pipe.change(key, {}, note)}
+      />
 
       <Modal open={!!waFollowUp} onClose={() => setWaFollowUp(null)} title="Follow Up via WhatsApp">
         <div className="flex flex-col p-2">

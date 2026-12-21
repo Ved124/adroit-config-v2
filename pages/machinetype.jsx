@@ -85,6 +85,7 @@ export default function MachineTypePage() {
     currentMachineModel,
     filteredComponents,
     addComponent,
+    ensureQuoteSerial,
   } = useContext(ConfigContext);
 
   const [modalModel, setModalModel] = useState(null);
@@ -148,6 +149,8 @@ export default function MachineTypePage() {
       customMachine: false,
       ...(familyKey === "3layer" ? { ibcFamily: !!model.isIbc } : {}),
     });
+
+    ensureQuoteSerial(); // this quotation's own running number (kept if the model is changed later)
 
     // IMPORTANT: use label (or whatever key you use in MODEL_PRESETS)
     const ok = applyModelPreset(label);
@@ -216,6 +219,7 @@ export default function MachineTypePage() {
       if (ibcSystem) addComponent("IBC", ibcSystem);
     }
 
+    ensureQuoteSerial();
     router.push("/selection");
   };
 

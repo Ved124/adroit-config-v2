@@ -10,12 +10,8 @@
 // and uploads use a fixed path (no random suffix) so even a re-upload of the
 // same file just overwrites itself rather than creating a duplicate.
 //
-// Lives outside /api/admin/* (unauthenticated, like its siblings
-// list-leads.js and save-kiosk.js) because /admin/leads — the only page that
-// calls this — is itself a pre-existing, deliberately public page with no
-// login barrier (see middleware.js). Gating just this one action would be
-// inconsistent with the rest of that page, which already lets anyone view
-// and download every lead with no login.
+// Needs a staff or admin login (middleware.js gates it together with the
+// leads dashboard that calls it).
 import fs from "fs";
 import path from "path";
 import { put, list } from "@vercel/blob";

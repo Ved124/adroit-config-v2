@@ -15,6 +15,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useToast } from '../components/ui/Toast';
 import { normalizeWhatsAppPhone } from '../src/utils/whatsapp';
 import { isIbcLine as detectIbcLine, isIbcMachine as detectIbcMachine } from "../src/utils/ibcLine";
+import { DISCOUNT_LIMIT } from "../src/data/catalogRegistry";
+import { discountStatus } from "../src/lib/discount";
 import { isIncludedUpgrade } from '../src/utils/includedUpgrades';
 import {
   isLineupModel, isInchWidth, layflatGap, refLetter, lineupModelLine, extruderKw, AIR_SHAFT_3LAYER_ID,
@@ -1462,9 +1464,44 @@ export default function SummaryPage() {
     addAddon,
     removeAddon,
     resetAll,
+    ensureQuoteSerial,
+    reviseQuote,
   } = useContext(ConfigContext);
 
   const [isClient, setIsClient] = useState(false);
+  // every quotation shown here has its own running number (does nothing if it already has one)
+  useEffect(() => { ensureQuoteSerial(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Discount limit: above it the proposal cannot be downloaded until the admin approves this quotation.
+  const [me, setMe] = useState(null);
+  const [showApprove, setShowApprove] = useState(false);
+  const [approveCode, setApproveCode] = useState("");
+  const [approveErr, setApproveErr] = useState("");
+  const [approving, setApproving] = useState(false);
+  useEffect(() => { fetch("/api/access/me").then((r) => r.json()).then(setMe).catch(() => {}); }, []);
+  const dStatus = discountStatus({
+    limit: DISCOUNT_LIMIT,
+    discount,
+    isAdmin: me?.role === "admin",
+    approval: customer?.discountApproval,
+    serial: customer?.quoteSerial,
+  });
+  const askApproval = async () => {
+    setApproveErr("");
+    setApproving(true);
+    try {
+      const res = await fetch("/api/discount-approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: approveCode, percent: Number(discount) || 0, serial: customer?.quoteSerial || "" }) });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Could not approve.");
+      setCustomer((prev) => ({ ...prev, discountApproval: { percent: d.percent, token: d.token, serial: prev.quoteSerial || "" } }));
+      setShowApprove(false);
+      setApproveCode("");
+    } catch (e) {
+      setApproveErr(e.message);
+    } finally {
+      setApproving(false);
+    }
+  };
 
   const imageGroupedSelected = useMemo(() => {
     const grouped = [];
@@ -1957,16 +1994,55 @@ export default function SummaryPage() {
             </div>
           )}
 
+          {dStatus.over && (
+            <div className={`mt-4 rounded-xl border px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center gap-3 ${dStatus.needsApproval ? "border-red-300 bg-red-50 text-red-800" : "border-emerald-300 bg-emerald-50 text-emerald-800"}`}>
+              <div className="flex-1">
+                {dStatus.needsApproval ? (
+                  <><b>Discount {Number(discount)}% is above the {dStatus.limit}% limit.</b> The proposal can be downloaded once the admin approves this discount.</>
+                ) : (
+                  <><b>Discount {Number(discount)}% is above the {dStatus.limit}% limit</b> and approved{me?.role === "admin" ? " (you are signed in as admin)" : ""}.</>
+                )}
+              </div>
+              {dStatus.needsApproval && (
+                <button onClick={() => { setApproveErr(""); setShowApprove(true); }} className="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2 rounded-lg whitespace-nowrap">
+                  Approve with admin password
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Export buttons */}
           <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:justify-end mt-2">
+            {(customer?.quoteSaved || customer?.isImported) && (
+              <button
+                onClick={async () => {
+                  const last = String(customer?.quotationRef || "").split("/").pop();
+                  const next = String((parseInt(last, 10) || 1) + 1).padStart(2, "0");
+                  if (!window.confirm(`Save your changes as a revised quotation?\n\nThe number ${customer?.quotationRef} changes to the next revision (…/${next}). The version already saved stays as it is.`)) return;
+                  const rev = await reviseQuote();
+                  toast.push({ title: `Revision ${rev} created`, description: "Download the proposal again to save it under the new number.", variant: "success" });
+                }}
+                className="w-full sm:w-auto border-2 border-amber-500 text-amber-700 hover:bg-amber-50 px-6 py-3 rounded-xl font-bold transition-all flex items-center justify-center gap-2"
+                title="Same customer, next revision number (01 → 02 → 03)"
+              >
+                <span>📝 Save as revised quotation</span>
+              </button>
+            )}
             <button
               onClick={() => generateKioskQR(setQrUrl)}
-              className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg flex items-center justify-center gap-2"
+              disabled={dStatus.needsApproval}
+              title={dStatus.needsApproval ? "The discount needs the admin's approval first" : ""}
+              className={`w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg flex items-center justify-center gap-2 ${dStatus.needsApproval ? "opacity-40 cursor-not-allowed" : ""}`}
             >
               <span>📱 Budgetary Quotation (QR)</span>
             </button>
 
-            <button onClick={() => setShowPdfPreview(true)} className="w-full sm:w-auto btn-primary">
+            <button
+              onClick={() => setShowPdfPreview(true)}
+              disabled={dStatus.needsApproval}
+              title={dStatus.needsApproval ? "The discount needs the admin's approval first" : ""}
+              className={`w-full sm:w-auto btn-primary ${dStatus.needsApproval ? "opacity-40 cursor-not-allowed" : ""}`}
+            >
               Download Proposal
             </button>
 
@@ -1985,6 +2061,32 @@ export default function SummaryPage() {
         </section>
 
         {/* ── QR MODAL ──────────────────────────────────────────────────── */}
+        <Modal open={showApprove} onClose={() => setShowApprove(false)} title="Approve this discount">
+          <div className="flex flex-col p-2 gap-3">
+            <p className="text-sm text-slate-600">
+              A discount of <b>{Number(discount)}%</b> is above the <b>{dStatus.limit}%</b> limit. The admin enters the admin password to approve it for this quotation.
+            </p>
+            <input
+              type="password"
+              autoFocus
+              value={approveCode}
+              onChange={(e) => setApproveCode(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && approveCode && !approving) askApproval(); }}
+              placeholder="Admin password"
+              className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm"
+            />
+            {approveErr && <p className="text-sm text-red-600">{approveErr}</p>}
+            <button
+              onClick={askApproval}
+              disabled={!approveCode || approving}
+              className={`w-full text-white font-bold py-2.5 rounded-xl ${!approveCode || approving ? "bg-slate-400" : "bg-emerald-600 hover:bg-emerald-500"}`}
+            >
+              {approving ? "Checking..." : "Approve"}
+            </button>
+            <p className="text-xs text-slate-400">The approval covers this quotation up to {Number(discount)}%. If the discount is raised later it asks again.</p>
+          </div>
+        </Modal>
+
         <Modal open={!!qrUrl} onClose={() => setQrUrl(null)} title="Scan to Download">
           <div className="flex flex-col items-center p-6 text-center">
             <div className="bg-white p-4 rounded-xl shadow-xl mb-4 border border-gray-200">

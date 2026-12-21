@@ -7,10 +7,11 @@ const NAV = [
   { href: "/admin", label: "🏠 Hub", exact: true },
   { href: "/admin/models", label: "🏭 Machine Models" },
   { href: "/admin/components", label: "🔧 Components & Addons" },
+  { href: "/admin/proforma", label: "🧾 Proforma Invoices" },
   { href: "/admin/settings", label: "⚙️ Settings" },
 ];
 
-export default function AdminLayout({ children, title }) {
+export default function AdminLayout({ children, title, wide = false }) {
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -73,7 +74,7 @@ export default function AdminLayout({ children, title }) {
         </div>
       </aside>
 
-      <main style={{ flex: 1, padding: "32px", maxWidth: "1200px" }}>
+      <main style={{ flex: 1, padding: "32px", maxWidth: wide ? "1500px" : "1200px", minWidth: 0 }}>
         {title && (
           <h1 style={{ fontSize: "22px", fontWeight: "800", color: "#0f172a", margin: "0 0 24px", letterSpacing: "-0.02em" }}>
             {title}

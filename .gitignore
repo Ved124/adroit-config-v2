@@ -55,3 +55,12 @@ test-blob.js
 updatePresets.js
 .vercel
 .env*
+
+# Proforma maker: local-mode data (company bank details, drafts, PDFs)
+.proforma-data/
+
+# quotation serial numbers handed out on a local (exhibition) laptop
+.serial-data/
+
+# follow-up pipeline kept on a local (exhibition) laptop
+.pipeline-data/

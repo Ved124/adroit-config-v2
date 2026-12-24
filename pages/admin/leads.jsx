@@ -85,9 +85,11 @@ export default function LeadsDashboard() {
   const stateOf = (b) => pipe.current[enquiryKey(baseOf(b))] || { status: 'new', followUp: '', owner: '' };
   const isDue = (b) => { const st = stateOf(b); const f = followUpState(st.followUp, st.status, today); return f === 'overdue' || f === 'today'; };
 
+  // saved file names have "_" where a company name has spaces or a quote number has "/": compare words only
+  const words = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const query = words(search);
   const filtered = leads.filter(b => {
-    const name = b.pathname || '';
-    if (!name.toLowerCase().includes(search.toLowerCase())) return false;
+    if (search.trim() && !(query && words(b.pathname).includes(query))) return false;
     if (statusFilter === 'all') return true;
     if (statusFilter === 'due') return isDue(b);
     return stateOf(b).status === statusFilter;
@@ -153,15 +155,18 @@ export default function LeadsDashboard() {
   };
 
   return (
-    <div style={{ padding: '32px 40px', fontFamily: "'Inter', system-ui, sans-serif", maxWidth: '1500px', margin: '0 auto', background: '#f8fafc', minHeight: '100vh' }}>
+    <div className="leads-page" style={{ padding: '32px 40px', fontFamily: "'Inter', system-ui, sans-serif", maxWidth: '1500px', margin: '0 auto', background: '#f8fafc', minHeight: '100vh' }}>
       <Head>
         <title>Exhibition Leads — Adroit Configurator</title>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
       </Head>
 
+      {/* on a phone: less side space, and the wide table scrolls sideways on its own */}
+      <style>{`@media (max-width: 760px) { .leads-page { padding: 20px 14px !important; } }`}</style>
+
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
           <h1 style={{ color: '#0f172a', margin: 0, fontSize: '22px', fontWeight: '800', letterSpacing: '-0.02em' }}>
             Exhibition Leads
@@ -170,7 +175,7 @@ export default function LeadsDashboard() {
             All JSON configurations auto-saved during the exhibition
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
 
           <a href="/api/export-contacts" style={{
             textDecoration: 'none', color: 'white', fontWeight: '700',
@@ -317,6 +322,7 @@ export default function LeadsDashboard() {
       {!loading && filtered.length > 0 && (
         <>
           <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '10px' }}>{filtered.length} lead{filtered.length !== 1 ? 's' : ''} found</p>
+          <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 6px' }}>
             <thead>
               <tr style={{ textAlign: 'left' }}>
@@ -470,6 +476,7 @@ export default function LeadsDashboard() {
               })}
             </tbody>
           </table>
+          </div>
         </>
       )}
 

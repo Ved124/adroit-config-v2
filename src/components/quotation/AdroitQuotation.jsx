@@ -1,4 +1,4 @@
-import React, { forwardRef, memo } from "react";
+import React, { forwardRef, memo, useLayoutEffect, useRef, useState } from "react";
 import { numberToWords } from "../../../utils/numberToWords";
 
 // ─── LETTERHEAD BASE64 ────────────────────────────────────────────────────────
@@ -378,8 +378,11 @@ function CoverPage({ machine, customer }) {
 //   Price line (basic ex-works)
 //   Discounted price line (if present)
 // Basic components only — optionalItems go on CommercialScopePage (page 3)
-function ScopePage({ components, refNo, date, price, basicInWords, discountedPrice, discountedWords, optionalItems, addonsTotal, currency = "INR" }) {
+function ScopePage({ components, refNo, date, price, basicInWords, discountedPrice, discountedWords, optionalItems, addonsTotal, currency = "INR", priceSummary = null }) {
     const allItems = (components || []).filter(c => c && (c.name || c._isExtra));
+    // the words usually arrive already in brackets
+    const inBrackets = (w) => (String(w).startsWith("(") ? w : `(${w})`);
+    const priced = /[1-9]/.test(String(price || ""));
 
     return (
         <Page>
@@ -446,6 +449,7 @@ function ScopePage({ components, refNo, date, price, basicInWords, discountedPri
                 </tbody>
             </table><br />
 
+            {!priceSummary && (<>
             {/* ── Horizontal rule ────────────────────────────────────── */}
             <div style={{ borderTop: `1px solid ${LIGHT_BDR}`, marginBottom: "8px" }} /> <br />
             {/* ── COMMERCIAL SCOPE heading ─────────────────────────── */}
@@ -465,7 +469,7 @@ function ScopePage({ components, refNo, date, price, basicInWords, discountedPri
 
             {/* ── Basic price block ──────────────────────────────────── */}
             <div style={{ marginBottom: "24px" }}>
-                {price && (
+                {priced && (
                     <div style={{ marginBottom: discountedPrice ? "12px" : "0px" }}>
                         <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "4px" }}>
                             <span style={{ fontSize: "12pt", color: BLUE }}>❖</span>
@@ -475,13 +479,13 @@ function ScopePage({ components, refNo, date, price, basicInWords, discountedPri
                         </div>
                         {basicInWords && (
                             <div style={{ fontSize: "10pt", fontFamily: F, color: INK, paddingLeft: "28px", letterSpacing: "0.3px" }}>
-                                ({basicInWords})
+                                {inBrackets(basicInWords)}
                             </div>
                         )}
                     </div>
                 )}
 
-                {discountedPrice && discountedPrice !== price && (
+                {priced && discountedPrice && discountedPrice !== price && (
                     <div style={{ marginTop: "12px" }}>
                         <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "4px" }}>
                             <span style={{ fontSize: "12pt", color: RED }}>❖</span>
@@ -491,19 +495,260 @@ function ScopePage({ components, refNo, date, price, basicInWords, discountedPri
                         </div>
                         {discountedWords && (
                             <div style={{ fontSize: "10pt", fontFamily: F, color: RED, paddingLeft: "28px", letterSpacing: "0.3px" }}>
-                                ({discountedWords})
+                                {inBrackets(discountedWords)}
                             </div>
                         )}
                     </div>
                 )}
 
-                {!price && (
+                {!priced && (
                     <div style={{ fontSize: "9.5pt", fontFamily: F, color: DIM, fontStyle: "italic" }}>
                         Pricing to be advised separately.
                     </div>
                 )}
             </div>
+            </>)}
         </Page >
+    );
+}
+
+// ─── BANK PRICE SUMMARY ──────────────────────────────────────────────────────
+// For the customer's bank the commercial scope is one table: the machine, every optional item and the total.
+// It always sits on the "items not included" page.
+//
+// That page, and the optional equipment page of a normal quote, is a fixed height: a long list first gets smaller
+// rows, and a list too long even for that runs over several pages, with the total and "items not included" after
+// its last rows.
+
+// Splits table rows over pages by their likely height; the last page keeps room for what follows the table.
+function paginate(rows, textOf) {
+    const PAGE = 740, LAST = 420;
+    // measured in the printed table: 31px for a one-line row, 22px more for each extra line
+    const height = (row) => 9 + Math.max(1, Math.ceil(String(textOf(row) || "").length / 58)) * 22;
+    const pages = [{ from: 0, rows: [], used: 0 }];
+    rows.forEach((row, i) => {
+        let page = pages[pages.length - 1];
+        if (page.rows.length && page.used + height(row) > PAGE) pages.push((page = { from: i, rows: [], used: 0 }));
+        page.rows.push(row);
+        page.used += height(row);
+    });
+    const last = pages[pages.length - 1];
+    if (last.used > LAST && last.rows.length > 1) {
+        let n = 0, used = 0;
+        while (n < last.rows.length - 1 && used + height(last.rows[last.rows.length - 1 - n]) <= LAST) {
+            used += height(last.rows[last.rows.length - 1 - n]);
+            n++;
+        }
+        const tail = last.rows.splice(last.rows.length - Math.max(1, n));
+        pages.push({ from: last.from + last.rows.length, rows: tail, used });
+    }
+    return pages;
+}
+
+// A page is a fixed height and clips what does not fit, so measure and report it.
+function FitBox({ active, onOverflow, children }) {
+    const ref = useRef(null);
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!active || !el) return undefined;
+        const check = () => {
+            const room = el.parentElement.clientHeight;
+            if (room && el.offsetHeight > room) onOverflow();
+        };
+        check();
+        const watcher = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+        watcher?.observe(el);
+        return () => watcher?.disconnect();
+    });
+    return active ? <div ref={ref} style={{ display: "flow-root" }}>{children}</div> : <>{children}</>;
+}
+
+function CommercialHeading() {
+    return (
+        <div style={{ textAlign: "center", fontWeight: "bold", fontSize: "11pt", fontFamily: F, color: INK, textDecoration: "underline", letterSpacing: "1px", marginBottom: "8px" }}>
+            COMMERCIAL SCOPE
+        </div>
+    );
+}
+
+function BankPriceTable({ summary, rows = summary.rows, firstNo = 1, showTotal = true, compact = false }) {
+    const th = compact ? { ...TH_SCOPE_CL, fontSize: "8.5pt", padding: "2px 6px" } : TH_SCOPE_CL;
+    const td = compact ? { ...TD_SCOPE_CL, fontSize: "8.5pt", padding: "1px 6px", lineHeight: "1.3" } : TD_SCOPE_CL;
+    return (
+        <div data-bank-table style={{ marginBottom: "10px" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", border: `1px solid ${BDR}` }}>
+                <thead>
+                    <tr>
+                        <th style={{ ...th, width: "48px" }}>SR NO.</th>
+                        <th style={{ ...th, textAlign: "left" }}>DESCRIPTION</th>
+                        <th style={{ ...th, width: "44px" }}>QTY</th>
+                        <th style={{ ...th, width: "140px" }}>AMOUNT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((row, i) => (
+                        <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#fff" : GRAY_BG }}>
+                            <td style={{ ...td, textAlign: "center" }}>{firstNo + i}</td>
+                            <td style={td}>{row.detail ? `${row.name} (${row.detail})` : row.name}</td>
+                            <td style={{ ...td, textAlign: "center" }}>{row.qty}</td>
+                            <td style={{ ...td, textAlign: "right", fontWeight: "bold", whiteSpace: "nowrap" }}>{row.amountText}</td>
+                        </tr>
+                    ))}
+                    {showTotal && (
+                        <tr style={{ backgroundColor: BLUE_LIGHT }}>
+                            <td colSpan={3} style={{ ...td, textAlign: "right", fontWeight: "bold" }}>TOTAL</td>
+                            <td style={{ ...td, textAlign: "right", fontWeight: "bold", fontSize: "10.5pt", whiteSpace: "nowrap" }}>{summary.totalText}</td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+            {showTotal && (
+                <div style={{ fontFamily: F, color: INK, fontSize: "9.5pt", marginTop: "6px", lineHeight: "1.6" }}>
+                    <div style={{ fontWeight: "bold" }}>Total in words: {summary.totalWords}</div>
+                    <div>Prices are Ex-works, unpacked. {summary.currency === "USD" ? "Taxes and duties extra." : "GST @ 18% extra."}</div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function BankPricePages({ summary }) {
+    const pages = paginate(summary.rows, (row) => (row.detail ? `${row.name} (${row.detail})` : row.name));
+    return pages.map((p, i) => (
+        <Page key={p.from}>
+            <CommercialHeading />
+            <BankPriceTable summary={summary} rows={p.rows} firstNo={p.from + 1} showTotal={i === pages.length - 1} />
+            {i === pages.length - 1 && <ItemsNotIncluded />}
+        </Page>
+    ));
+}
+
+// ─── OPTIONAL EQUIPMENT (normal quote) ───────────────────────────────────────
+const optionalRows = (items) => (items || []).filter(o => o && o.name && o.id !== "grand-total-line");
+
+// Strips currency symbols and trailing /- for clean numeric display in tables
+const cleanPrice = (val) => {
+    if (!val) return "";
+    return String(val)
+        .replace(/^(Rs\.|Rs|INR|\$)\s*/, "")
+        .replace(/\/-$/, "")
+        .trim();
+};
+
+function OptionalTable({ rows, firstNo = 1, showTotal = true, addonsTotal, currency, compact = false }) {
+    const th = compact ? { ...TH, fontSize: "8.5pt", padding: "2px 6px" } : TH;
+    const td = compact ? { ...TD, fontSize: "8.5pt", padding: "1px 6px", lineHeight: "1.3" } : TD;
+    return (
+        <table style={{ width: "100%", borderCollapse: "collapse", border: `1px solid ${BDR}` }}>
+            <thead>
+                <tr>
+                    <th style={{ ...th, width: "54px" }}>SR. NO</th>
+                    <th style={{ ...th, textAlign: "left" }}>DESCRIPTION</th>
+                    <th style={{ ...th, width: "120px" }}>PRICE</th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.length === 0 && (
+                    <tr>
+                        <td colSpan={3} style={{ ...td, textAlign: "center", color: DIM, fontStyle: "italic" }}>
+                            No optional equipment selected.
+                        </td>
+                    </tr>
+                )}
+                {rows.map((item, i) => (
+                    <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#fff" : GRAY_BG }}>
+                        <td style={{ ...td, textAlign: "center" }}>{firstNo + i}</td>
+                        <td style={{ ...td }}>{item.name || ""}</td>
+                        <td style={{ ...td, textAlign: "right", fontWeight: "bold" }}>
+                            {cleanPrice(item.price)}
+                        </td>
+                    </tr>
+                ))}
+
+                {/* TOTAL row — after the last item, uses addonsTotal from pricing block */}
+                {showTotal && (
+                    <tr style={{ backgroundColor: BLUE_LIGHT }}>
+                        <td colSpan={2} style={{
+                            ...td, textAlign: "right", fontWeight: "bold",
+                            color: INK, border: `1px solid ${BDR}`,
+                        }}>
+                            TOTAL {currency === "USD" ? "$" : "Rs."}
+                        </td>
+                        <td style={{
+                            ...td, textAlign: "right", fontWeight: "bold",
+                            color: INK, border: `1px solid ${BDR}`,
+                        }}>
+                            {cleanPrice(addonsTotal)}
+                        </td>
+                    </tr>
+                )}
+            </tbody>
+        </table>
+    );
+}
+
+// Grand Total block — ❖ style matching pricing section
+function GrandTotalBlock({ grandTotal, grandTotalName, grandTotalWords, currency }) {
+    if (grandTotal == null) return null;
+    return (
+        <div style={{ marginTop: "10px", marginBottom: "6px" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "4px" }}>
+                <span style={{ fontSize: "14pt", color: RED }}>❖</span>
+                <span style={{ fontWeight: "bold", fontSize: "12pt", fontFamily: F, color: RED }}>
+                    {grandTotalName.toUpperCase()}: {currency === "USD" ? "$" : "Rs."} {currency === "USD" ? Number(grandTotal).toLocaleString("en-US") : Number(grandTotal).toLocaleString("en-IN")}{currency === "USD" ? "" : "/-"}
+                </span>
+            </div>
+            {grandTotalWords && (
+                <div style={{ fontSize: "11pt", fontFamily: F, color: RED, paddingLeft: "28px", letterSpacing: "0.3px" }}>
+                    {grandTotalWords}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function OptionalPages({ optionalItems, addonsTotal, currency, grandTotal, grandTotalName, grandTotalWords }) {
+    const pages = paginate(optionalRows(optionalItems), (item) => item.name);
+    return pages.map((p, i) => (
+        <Page key={p.from}>
+            <SectionTitle>
+                OPTIONAL EQUIPMENTS
+            </SectionTitle>
+            <OptionalTable rows={p.rows} firstNo={p.from + 1} showTotal={i === pages.length - 1} addonsTotal={addonsTotal} currency={currency} />
+            {i === pages.length - 1 && (<>
+                <br />
+                <GrandTotalBlock grandTotal={grandTotal} grandTotalName={grandTotalName} grandTotalWords={grandTotalWords} currency={currency} />
+                <br />
+                <ItemsNotIncluded />
+            </>)}
+        </Page>
+    ));
+}
+
+function ItemsNotIncluded() {
+    return (
+        <>
+            <SectionTitle>ITEMS NOT INCLUDED IN THIS QUOTATION</SectionTitle>
+            {[
+                ["Electrical Accessories",
+                    "1. Main source of electrical power or generator with stabilizer or UPS if needed by you. \n2. Cables from Main supply to distribution panel and to machine panels.\n 3.Earthing to all equipments to be provided by you. (Recommended 3 pits)"],
+                ["Finished Roll Handling",
+                    "Unloading of finished rolls from winders and internal plant transportation."],
+                ["Installation of equipment",
+                    "Customer to arrange contractor or team of mechanical/structural/electrical team to work under supervision of engineers."],
+                ["Interconnecting Piping",
+                    "All interconnecting piping for water & compressed air."],
+            ].map(([title, body], i) => (
+                <div key={i} style={{ marginBottom: "8px" }}>
+                    <span style={{ fontWeight: "bold", fontSize: "10pt", fontFamily: F, color: BLUE }}>
+                        {title}:
+                    </span>
+                    <span style={{ fontSize: "10pt", fontFamily: F, lineHeight: "1.6", color: INK }}>
+                        {" "}{body}
+                    </span>
+                </div>
+            ))}
+        </>
     );
 }
 
@@ -516,20 +761,12 @@ function ScopePage({ components, refNo, date, price, basicInWords, discountedPri
 //   "OPTIONAL EQUIPMENTS" heading (underlined)
 //   Table: SR. NO | DESCRIPTION | PRICE
 //   TOTAL Rs. row at bottom
-function CommercialScopePage({ price, basicInWords, discountedPrice, discountedWords, optionalItems, addonsTotal, currency = "INR", grandTotal = null, grandTotalName = "Total Price (Machine + Optional Equipment)", grandTotalWords = "" }) {
-    const opts = (optionalItems || []).filter(o => o && o.name && o.id !== "grand-total-line");
-
-    // Strips currency symbols and trailing /- for clean numeric display in tables
-    const cleanPrice = (val) => {
-        if (!val) return "";
-        return String(val)
-            .replace(/^(Rs\.|Rs|INR|\$)\s*/, "")
-            .replace(/\/-$/, "")
-            .trim();
-    };
+function CommercialScopePage({ price, basicInWords, discountedPrice, discountedWords, optionalItems, addonsTotal, currency = "INR", grandTotal = null, grandTotalName = "Total Price (Machine + Optional Equipment)", grandTotalWords = "", priceSummary = null, compact = false, onOverflow }) {
+    const opts = optionalRows(optionalItems);
 
     return (
         <Page>
+            <FitBox active onOverflow={onOverflow}>
             {/* ── Price summary at the top of commercial page ────────────────
             <div style={{ marginBottom: "24px" }}>
                 {price && (
@@ -565,94 +802,26 @@ function CommercialScopePage({ price, basicInWords, discountedPrice, discountedW
                 )}
             </div> */}
 
+            {!priceSummary && (<>
             {/* ── Optional equipments heading ────────────────────────── */}
             <SectionTitle>
                 OPTIONAL EQUIPMENTS
             </SectionTitle>
 
             {/* ── Optional items table — SR NO | DESCRIPTION | PRICE ─── */}
-            <table style={{ width: "100%", borderCollapse: "collapse", border: `1px solid ${BDR}` }}>
-                <thead>
-                    <tr>
-                        <th style={{ ...TH, width: "54px" }}>SR. NO</th>
-                        <th style={{ ...TH, textAlign: "left" }}>DESCRIPTION</th>
-                        <th style={{ ...TH, width: "120px" }}>PRICE</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {opts.length === 0 && (
-                        <tr>
-                            <td colSpan={3} style={{ ...TD, textAlign: "center", color: DIM, fontStyle: "italic" }}>
-                                No optional equipment selected.
-                            </td>
-                        </tr>
-                    )}
-                    {opts.map((item, i) => (
-                        <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#fff" : GRAY_BG }}>
-                            <td style={{ ...TD, textAlign: "center" }}>{i + 1}</td>
-                            <td style={{ ...TD }}>{item.name || ""}</td>
-                            <td style={{ ...TD, textAlign: "right", fontWeight: "bold" }}>
-                                {cleanPrice(item.price)}
-                            </td>
-                        </tr>
-                    ))}
+            <OptionalTable rows={opts} addonsTotal={addonsTotal} currency={currency} compact={compact} /><br />
 
-                    {/* TOTAL row — always at bottom, uses addonsTotal from pricing block */}
-                    <tr style={{ backgroundColor: BLUE_LIGHT }}>
-                        <td colSpan={2} style={{
-                            ...TD, textAlign: "right", fontWeight: "bold",
-                            color: INK, border: `1px solid ${BDR}`,
-                        }}>
-                            TOTAL {currency === "USD" ? "$" : "Rs."}
-                        </td>
-                        <td style={{
-                            ...TD, textAlign: "right", fontWeight: "bold",
-                            color: INK, border: `1px solid ${BDR}`,
-                        }}>
-                            {cleanPrice(addonsTotal)}
-                        </td>
-                    </tr>
-                </tbody>
-            </table><br />
-
-            {/* Grand Total block — ❖ style matching pricing section */}
-            {grandTotal != null && (
-                <div style={{ marginTop: "10px", marginBottom: "6px" }}>
-                    <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "4px" }}>
-                        <span style={{ fontSize: "14pt", color: RED }}>❖</span>
-                        <span style={{ fontWeight: "bold", fontSize: "12pt", fontFamily: F, color: RED }}>
-                            {grandTotalName.toUpperCase()}: {currency === "USD" ? "$" : "Rs."} {currency === "USD" ? Number(grandTotal).toLocaleString("en-US") : Number(grandTotal).toLocaleString("en-IN")}{currency === "USD" ? "" : "/-"}
-                        </span>
-                    </div>
-                    {grandTotalWords && (
-                        <div style={{ fontSize: "11pt", fontFamily: F, color: RED, paddingLeft: "28px", letterSpacing: "0.3px" }}>
-                            {grandTotalWords}
-                        </div>
-                    )}
-                </div>
-            )}
+            <GrandTotalBlock grandTotal={grandTotal} grandTotalName={grandTotalName} grandTotalWords={grandTotalWords} currency={currency} />
             <br />
+            </>)}
 
-            <SectionTitle>ITEMS NOT INCLUDED IN THIS QUOTATION</SectionTitle>
-            {[
-                ["Electrical Accessories",
-                    "1. Main source of electrical power or generator with stabilizer or UPS if needed by you. \n2. Cables from Main supply to distribution panel and to machine panels.\n 3.Earthing to all equipments to be provided by you. (Recommended 3 pits)"],
-                ["Finished Roll Handling",
-                    "Unloading of finished rolls from winders and internal plant transportation."],
-                ["Installation of equipment",
-                    "Customer to arrange contractor or team of mechanical/structural/electrical team to work under supervision of engineers."],
-                ["Interconnecting Piping",
-                    "All interconnecting piping for water & compressed air."],
-            ].map(([title, body], i) => (
-                <div key={i} style={{ marginBottom: "8px" }}>
-                    <span style={{ fontWeight: "bold", fontSize: "10pt", fontFamily: F, color: BLUE }}>
-                        {title}:
-                    </span>
-                    <span style={{ fontSize: "10pt", fontFamily: F, lineHeight: "1.6", color: INK }}>
-                        {" "}{body}
-                    </span>
-                </div>
-            ))}
+            {priceSummary && (<>
+                <CommercialHeading />
+                <BankPriceTable summary={priceSummary} compact={compact} />
+            </>)}
+
+            <ItemsNotIncluded />
+            </FitBox>
         </Page>
     );
 }
@@ -1029,7 +1198,7 @@ function TermsPage() {
                         alt="Stamp"
                         style={{
                             position: "absolute",
-                            left: "130px",
+                            left: "174px", // clear of the company name above
                             top: "-25px",
                             height: "100px",
                             zIndex: 1
@@ -1320,6 +1489,9 @@ function MaterialHandlingDetailsPage({ data, pricing }) {
 
 // ─── ROOT EXPORT ──────────────────────────────────────────────────────────────
 export const AdroitQuotation = memo(forwardRef(function AdroitQuotation({ data }, ref) {
+    const [placed, setPlaced] = useState({ data: null, stage: 0 });
+    const stage = placed.data === data ? placed.stage : 0; // price table: 0 normal rows, 1 small rows, 2 several pages
+    const moveOn = (from) => setPlaced((p) => (p.data === data && p.stage > from ? p : { data, stage: from + 1 }));
     if (!data || Object.keys(data).length === 0) {
         return (
             <div ref={ref} style={{ padding: "40px", textAlign: "center", color: "#999", fontFamily: F }}>
@@ -1434,10 +1606,18 @@ export const AdroitQuotation = memo(forwardRef(function AdroitQuotation({ data }
                         discountedPrice={pricing.discountedPrice || ""}
                         discountedWords={pricing.discountedWords || ""}
                         currency={pricing.currency || "INR"}
+                        priceSummary={data.price_summary}
                     />
 
                     {/* Page 3 — Commercial Scope: pricing block + optional addons table with total */}
-                    <CommercialScopePage
+                    {stage === 2 ? (data.price_summary ? <BankPricePages summary={data.price_summary} /> : <OptionalPages
+                        optionalItems={optionalItems}
+                        addonsTotal={pricing.addonsTotal || ""}
+                        currency={pricing.currency || "INR"}
+                        grandTotal={(pricing.grandTotal != null && pricing.grandTotal > 0) ? pricing.grandTotal : null}
+                        grandTotalName={pricing.grandTotalName || "Total Price (Machine + Optional Equipment)"}
+                        grandTotalWords={pricing.grandTotalWords || ""}
+                    />) : <CommercialScopePage
                         price={pricing.basicPrice || ""}
                         basicInWords={pricing.basicPriceWords || ""}
                         discountedPrice={pricing.discountedPrice || ""}
@@ -1448,7 +1628,10 @@ export const AdroitQuotation = memo(forwardRef(function AdroitQuotation({ data }
                         grandTotal={(pricing.grandTotal != null && pricing.grandTotal > 0) ? pricing.grandTotal : null}
                         grandTotalName={pricing.grandTotalName || "Total Price (Machine + Optional Equipment)"}
                         grandTotalWords={pricing.grandTotalWords || ""}
-                    />
+                        priceSummary={data.price_summary}
+                        compact={stage === 1}
+                        onOverflow={() => moveOn(stage)}
+                    />}
 
                     {/* Page 4 — Indicative Performance */}
                     <PerformancePage perf={perf} machineType={machine?.type} />

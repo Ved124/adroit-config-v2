@@ -13,6 +13,8 @@ export default async function handler(req, res) {
   }
   try {
     const { doc, pdfBase64 } = req.body || {};
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) return res.status(400).json({ error: "No proforma to save." });
+    if (pdfBase64 != null && typeof pdfBase64 !== "string") return res.status(400).json({ error: "The PDF is not readable." });
     let pdfBuffer = null;
     if (pdfBase64) {
       const marker = "base64,";

@@ -266,7 +266,7 @@ export default function CategoryEditor() {
   return (
     <AdminLayout title={`${category} (${bucket === "addons" ? "Addons" : "Components"})`}>
       <Head>
-        <title>{category} — Machine Manager</title>
+        <title>{`${category} — Machine Manager`}</title>
       </Head>
 
       <div style={{ marginBottom: "16px" }}>

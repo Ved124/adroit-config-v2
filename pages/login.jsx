@@ -1,8 +1,9 @@
 // pages/login.jsx
 // Sign in with a staff password, the kiosk PIN or the admin password (the code decides what you can open).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
+import Link from "next/link";
 
 // only a path on this site may be the "go back to" address
 const safeNext = (n, fallback) => (typeof n === "string" && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\") ? n : fallback);
@@ -12,6 +13,13 @@ export default function Login() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [canGoBack, setCanGoBack] = useState(false);
+
+  // Offer the way back only when it works. This route is locked by the same rule as the customer page, so a refusal
+  // here means that link would only bring the visitor straight back to this screen.
+  useEffect(() => {
+    fetch("/api/access/me").then((r) => setCanGoBack(r.ok)).catch(() => {});
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -57,6 +65,11 @@ export default function Login() {
         >
           {loading ? "Signing in..." : "Sign in"}
         </button>
+        {canGoBack && (
+          <Link href="/customer" style={{ display: "block", textAlign: "center", marginTop: 16, color: "#94a3b8", fontSize: 13, textDecoration: "none" }}>
+            ← Back to Customer Details
+          </Link>
+        )}
       </form>
     </div>
   );

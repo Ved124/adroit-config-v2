@@ -45,7 +45,11 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
   try {
-    const { pdfBase64, pdfUrl: alreadyUploadedPdfUrl, fullContextData } = req.body;
+    const { pdfBase64, pdfUrl: alreadyUploadedPdfUrl, fullContextData } = req.body || {};
+    const hasPdf = typeof alreadyUploadedPdfUrl === 'string' && alreadyUploadedPdfUrl ? true : typeof pdfBase64 === 'string' && !!pdfBase64;
+    if (!hasPdf || !fullContextData || typeof fullContextData !== 'object') {
+      return res.status(400).json({ error: 'A PDF and the quotation data are required.' });
+    }
 
     // Naming Logic: Quoteref_customername_city
     const quoteRef = fullContextData?.quotation?.refNo || fullContextData?.quotation?.ref_no ||
@@ -53,9 +57,10 @@ export default async function handler(req, res) {
     const company = fullContextData?.customer?.company || fullContextData?.customer?.company_name || 'Visitor';
     const city = fullContextData?.customer?.city || 'NoCity';
 
-    const safeRef = String(quoteRef).replace(/[^a-z0-9]/gi, '_');
-    const safeCompany = String(company).replace(/[^a-z0-9]/gi, '_');
-    const safeCity = String(city).replace(/[^a-z0-9]/gi, '_');
+    // each part is kept short: a file name over about 250 characters cannot be saved, and the lead was lost
+    const safeRef = String(quoteRef).replace(/[^a-z0-9]/gi, '_').slice(0, 60);
+    const safeCompany = String(company).replace(/[^a-z0-9]/gi, '_').slice(0, 60);
+    const safeCity = String(city).replace(/[^a-z0-9]/gi, '_').slice(0, 40);
 
     // Add a short timestamp to prevent caching issues
     const ts = Date.now().toString().slice(-6);

@@ -16,7 +16,7 @@ export default function SEO({ title, companyName = "Adroit Extrusion Tech" }) {
 
     return (
         <Head>
-            <title>{title} | {companyName}</title>
+            <title>{`${title} | ${companyName}`}</title>
             <meta name="description" content="Innovative Blown Film Plants and High-Performance Extrusion Systems." />
             <link rel="icon" href="/favicon.png?v=2" />
             <script type="application/ld+json">

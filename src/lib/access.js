@@ -7,7 +7,9 @@
 //
 // A signed cookie (`ae_access`) carries the role after login. The older admin cookie (`admin_session`)
 // still means "admin". Used by middleware.js (edge runtime) and the login routes, so it only depends on `jose`.
-import { SignJWT, jwtVerify } from "jose";
+// only the two parts needed: the whole package also pulls in code the middleware runtime cannot run
+import { SignJWT } from "jose/jwt/sign";
+import { jwtVerify } from "jose/jwt/verify";
 
 export const ACCESS_COOKIE = "ae_access";
 export const ADMIN_COOKIE = "admin_session";

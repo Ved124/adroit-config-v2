@@ -1,4 +1,4 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useLayoutEffect, useRef, useState } from "react";
 import { numberToWords } from "../../../utils/numberToWords";
 
 // COLORS - Modernized Professional Palette
@@ -45,6 +45,18 @@ export const KioskFlyer = forwardRef(({ data }, ref) => {
         ? data.optional_items.filter(o => o && o.id !== "grand-total-line")
         : [];
     const topItems = scope.slice(0, 20);
+
+    // The flyer is one fixed page. It measures itself after drawing and gets smaller until everything is on it;
+    // only a list too long even then ends in "+ N more items".
+    const bodyRef = useRef(null);
+    const [fit, setFit] = useState(1);
+    const [maxAddons, setMaxAddons] = useState(60);
+    useLayoutEffect(() => {
+        const el = bodyRef.current;
+        if (!el || el.scrollHeight <= el.clientHeight + 1) return;
+        if (fit > 0.72) setFit(fit - 0.07);
+        else if (maxAddons > 10) setMaxAddons(Math.min(maxAddons, optionals.length) - 6);
+    });
 
     let companyDisplay = "VISITOR";
     if (customer.company && customer.company.length > 1) companyDisplay = customer.company;
@@ -138,7 +150,7 @@ export const KioskFlyer = forwardRef(({ data }, ref) => {
                 </div>
 
                 {/* ── BODY ─────────────────────────────────────────────── */}
-                <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden" }}>
+                <div ref={bodyRef} style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden" }}>
 
                     {isMaterialHandling ? (
 
@@ -267,10 +279,15 @@ export const KioskFlyer = forwardRef(({ data }, ref) => {
                         (() => {
                             const sosItems = topItems.slice(0, 16);
                             const addonItems = optionals;
-                            const totalItemCount = sosItems.length + addonItems.length;
-                            const scale = totalItemCount > 25 ? Math.max(0.55, 1 - (totalItemCount - 25) * 0.015) : 1;
-                            const fSizeSOS = `${10.5 * scale}px`;
-                            const fSizeAddons = `${9.5 * scale}px`;
+                            // The flyer is one page: a long list of add-ons goes in two columns so that all of it fits.
+                            const twoCols = addonItems.length > 16 || (fit < 1 && addonItems.length > 5);
+                            const shownAddons = addonItems.slice(0, maxAddons);
+                            const perCol = twoCols ? Math.ceil(shownAddons.length / 2) : shownAddons.length;
+                            const columns = twoCols ? [shownAddons.slice(0, perCol), shownAddons.slice(perCol)] : [shownAddons];
+                            const totalItemCount = sosItems.length + perCol;
+                            const scale = (totalItemCount > 25 ? Math.max(0.55, 1 - (totalItemCount - 25) * 0.015) : 1) * fit;
+                            const fSizeSOS = `${Math.max(6, 10.5 * scale)}px`;
+                            const fSizeAddons = `${Math.max(5.8, 9.5 * scale)}px`;
                             const padSOS = `${3 * scale}px 0`;
                             const padAddon = `${3 * scale}px 6px`;
 
@@ -329,30 +346,39 @@ export const KioskFlyer = forwardRef(({ data }, ref) => {
                                             <h3 style={{ fontSize: "11px", fontWeight: "800", textTransform: "uppercase", letterSpacing: "0.05em", paddingBottom: "2px", marginBottom: "0", color: C.RED, borderBottom: `1.5px solid ${C.RED}` }}>
                                                 Optional Equipment
                                             </h3>
-                                            <table style={{ width: "100%", fontSize: fSizeAddons, borderCollapse: "collapse" }}>
-                                                <thead>
-                                                    <tr style={{ backgroundColor: C.RED_BG }}>
-                                                        <th style={{ textAlign: "left", padding: padAddon, color: C.RED, fontSize: "8px", fontWeight: "700", textTransform: "uppercase" }}>Component</th>
-                                                        <th style={{ textAlign: "right", padding: padAddon, color: C.RED, fontSize: "8px", fontWeight: "700", textTransform: "uppercase", width: "40px" }}>Qty</th>
-                                                        <th style={{ textAlign: "right", padding: padAddon, color: C.RED, fontSize: "8px", fontWeight: "700", textTransform: "uppercase", width: "100px" }}>Price</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {addonItems.map((item, i) => (
-                                                        <tr key={i} style={{ borderBottom: `1px solid ${C.BORDER}` }}>
-                                                            <td style={{ padding: padAddon, fontWeight: "500", color: C.DARK }}>{item.name}</td>
-                                                            <td style={{ padding: padAddon, textAlign: "right" }}>{item.qty || 1}</td>
-                                                            <td style={{ padding: padAddon, textAlign: "right", fontWeight: "600", color: C.DARK }}>{formatCurrency(item.price, pricing.currency)}</td>
-                                                        </tr>
-                                                    ))}
-                                                    <tr style={{ backgroundColor: C.RED_BG }}>
-                                                        <td colSpan="2" style={{ padding: "6px 10px", textAlign: "right", fontWeight: "800", color: C.RED, fontSize: "8.5px", textTransform: "uppercase" }}>Optional Total:</td>
-                                                        <td style={{ padding: "6px 10px", textAlign: "right", fontWeight: "900", color: C.RED, fontSize: "12px" }}>
-                                                            {formatCurrency(optionals.reduce((sum, it) => sum + (it.price || 0), 0), pricing.currency)}
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
+                                            <div style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
+                                                {columns.map((items, col) => (
+                                                    <table key={col} style={{ flex: 1, width: "100%", fontSize: fSizeAddons, borderCollapse: "collapse" }}>
+                                                        <thead>
+                                                            <tr style={{ backgroundColor: C.RED_BG }}>
+                                                                <th style={{ textAlign: "left", padding: padAddon, color: C.RED, fontSize: "8px", fontWeight: "700", textTransform: "uppercase" }}>Component</th>
+                                                                <th style={{ textAlign: "right", padding: padAddon, color: C.RED, fontSize: "8px", fontWeight: "700", textTransform: "uppercase", width: twoCols ? "24px" : "40px" }}>Qty</th>
+                                                                <th style={{ textAlign: "right", padding: padAddon, color: C.RED, fontSize: "8px", fontWeight: "700", textTransform: "uppercase", width: twoCols ? "70px" : "100px" }}>Price</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {items.map((item, i) => (
+                                                                <tr key={i} style={{ borderBottom: `1px solid ${C.BORDER}` }}>
+                                                                    <td style={{ padding: padAddon, fontWeight: "500", color: C.DARK, lineHeight: "1.25" }}>{item.name}</td>
+                                                                    <td style={{ padding: padAddon, textAlign: "right" }}>{item.qty || 1}</td>
+                                                                    <td style={{ padding: padAddon, textAlign: "right", fontWeight: "600", color: C.DARK, whiteSpace: "nowrap" }}>{formatCurrency(item.price, pricing.currency)}</td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </table>
+                                                ))}
+                                            </div>
+                                            {addonItems.length > shownAddons.length && (
+                                                <div style={{ fontSize: "8px", color: C.MUTED, padding: "3px 6px" }}>
+                                                    + {addonItems.length - shownAddons.length} more items, listed in the detailed quotation (counted in the totals)
+                                                </div>
+                                            )}
+                                            <div style={{ backgroundColor: C.RED_BG, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "20px", padding: "6px 10px" }}>
+                                                <span style={{ fontWeight: "800", color: C.RED, fontSize: "8.5px", textTransform: "uppercase" }}>Optional Total:</span>
+                                                <span style={{ fontWeight: "900", color: C.RED, fontSize: "12px" }}>
+                                                    {formatCurrency(optionals.reduce((sum, it) => sum + (it.price || 0), 0), pricing.currency)}
+                                                </span>
+                                            </div>
                                         </div>
                                     )}
                                 </>

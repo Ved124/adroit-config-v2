@@ -20,8 +20,16 @@ export default function AdminLayout({ children, title, wide = false }) {
   };
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", fontFamily: "'Inter', system-ui, sans-serif", background: "#f1f5f9" }}>
+    <div className="adm-shell" style={{ display: "flex", minHeight: "100vh", fontFamily: "'Inter', system-ui, sans-serif", background: "#f1f5f9" }}>
+      {/* on a phone the side menu goes on top and wide tables scroll inside the page */}
+      <style>{`@media (max-width: 760px) {
+        .adm-shell { flex-direction: column; }
+        .adm-side { width: 100% !important; min-height: 0 !important; position: static !important; padding: 12px 0 !important; }
+        .adm-side nav { display: flex; flex-wrap: wrap; gap: 2px; }
+        .adm-main { padding: 16px !important; overflow-x: auto; }
+      }`}</style>
       <aside
+        className="adm-side"
         style={{
           width: "220px", minHeight: "100vh", background: "linear-gradient(160deg,#0f172a 0%,#1e293b 100%)",
           padding: "24px 0", flexShrink: 0, display: "flex", flexDirection: "column", position: "sticky", top: 0,
@@ -74,7 +82,7 @@ export default function AdminLayout({ children, title, wide = false }) {
         </div>
       </aside>
 
-      <main style={{ flex: 1, padding: "32px", maxWidth: wide ? "1500px" : "1200px", minWidth: 0 }}>
+      <main className="adm-main" style={{ flex: 1, padding: "32px", maxWidth: wide ? "1500px" : "1200px", minWidth: 0 }}>
         {title && (
           <h1 style={{ fontSize: "22px", fontWeight: "800", color: "#0f172a", margin: "0 0 24px", letterSpacing: "-0.02em" }}>
             {title}

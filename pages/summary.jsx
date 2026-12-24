@@ -17,6 +17,8 @@ import { normalizeWhatsAppPhone } from '../src/utils/whatsapp';
 import { isIbcLine as detectIbcLine, isIbcMachine as detectIbcMachine } from "../src/utils/ibcLine";
 import { DISCOUNT_LIMIT } from "../src/data/catalogRegistry";
 import { discountStatus } from "../src/lib/discount";
+import { DEFAULT_ROUND_LEVEL, lineAmount, roundSteps, roundUpTo } from "../src/lib/priceRounding";
+import { withPdfTextFix } from "../src/lib/pdfTextFix";
 import { isIncludedUpgrade } from '../src/utils/includedUpgrades';
 import {
   isLineupModel, isInchWidth, layflatGap, refLetter, lineupModelLine, extruderKw, AIR_SHAFT_3LAYER_ID,
@@ -207,6 +209,9 @@ function buildProposalData({
   currency = "INR",
   rate = 1,
   quotationDate = null,
+  bankSummary = false,
+  roundUpLevel = 0,
+  itemRoundStep = 0,
 } = {}) {
   // One IBC decision for the whole proposal (tension wording, die provision row, cover picture).
   const isIbcLine = detectIbcLine({ model: currentMachineModel, selected, selectedAddons, customer, label: selectedMachineModelLabel });
@@ -338,7 +343,11 @@ function buildProposalData({
   const optItemsSource = [...nonBimetallicAddons, ...mergedBimetallic];
 
   const optItems = optItemsSource
-    .map(item => ({
+    .map(item => {
+      // what this line costs the customer, in the quote's currency
+      const amount = lineAmount(item, { toDisplay: (v) => (currency === 'USD' ? (v * EXPORT_PRICE_MARKUP) / rate : v), step: itemRoundStep });
+      return {
+      amount,
       id: item.id || "",
       // The printed table has no quantity column, so the air shaft line carries its own.
       name: item.id === AIR_SHAFT_3LAYER_ID ? `${item.customName || item.name} - ${item.qty || 1} Nos.` : (item.customName || item.name || ""),
@@ -346,18 +355,26 @@ function buildProposalData({
       image: item.image || "",
       shortDesc: item.shortDesc || item.cardDesc || "",
       techDesc: fillTechDesc(item, item.techDesc, currentMachineModel),
-      price: item.price != null
-        ? (() => {
-          const base = (item.price * (item.qty || 1));
-          const m = item.markup || 0;
-          const d = item.discount || 0;
-          const adjusted = base * (1 + m / 100) * (1 - d / 100);
-          return fmtPrice(currency === 'USD' ? (adjusted * EXPORT_PRICE_MARKUP / rate) : adjusted, currency);
-        })()
-        : "",
+      price: item.price != null ? fmtPrice(amount, currency) : "",
       rawPrice: (item.price || 0) * (item.qty || 1),
       isIncluded: item.isIncluded,
-    }));
+    };
+    });
+
+  // "Bank price summary": the machine at its final price and every optional item with its price, with one total,
+  // on a page of its own. The templates leave the other price lines out when this is present.
+  const priceSummary = bankSummary && machineType !== "material-handling" ? (() => {
+    const rows = [
+      { name: displayType, detail: machineCode ? `Model: ${machineCode}` : "", qty: 1, amount: Math.round(machineFinal) },
+      ...optItems.filter(o => o.id !== "grand-total-line").map(o => ({
+        name: o.name, detail: "", qty: o.qty,
+        amount: o.isIncluded ? 0 : o.amount,
+        note: o.isIncluded ? "Included" : (o.amount ? "" : "—"),
+      })),
+    ].map(r => ({ ...r, amountText: r.note || fmtPrice(r.amount, currency) }));
+    const total = rows.reduce((sum, r) => sum + r.amount, 0);
+    return { rows, total, totalText: fmtPrice(total, currency), totalWords: fmtWords(total, currency), currency };
+  })() : null;
 
   const addonsTotalStr = addonsTotal != null ? fmtPrice(addonsTotal, currency) : "";
 
@@ -1298,6 +1315,7 @@ function buildProposalData({
     components: finalScope,
     annexure_components: sortedAnnexure,
     optional_items: optItems,
+    price_summary: priceSummary,
     scope: finalScope,
     material_handling_mixers: (() => {
       const mixerAddons = (selectedAddons || []).filter(a => a.id === "mixer-dynamic" || a.id === "mixer-dryer-dynamic");
@@ -1424,6 +1442,8 @@ function buildProposalData({
       showDiscountField,
       showPrices,
       showAddonPricing,
+      roundUpLevel,
+      bankSummary,
       presetBasePrice,
       quotationDate: quotationDate || new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }),
     }
@@ -1442,6 +1462,8 @@ export default function SummaryPage() {
     selected, selectedAddons,
     discount, setDiscount,
     markup, setMarkup,
+    roundUpLevel, setRoundUpLevel,
+    bankSummary, setBankSummary,
     showPrices, setShowPrices,
     computePriceSummary,
     machineType, currentMachineModel, selectedMachineModelLabel,
@@ -1469,6 +1491,7 @@ export default function SummaryPage() {
   } = useContext(ConfigContext);
 
   const [isClient, setIsClient] = useState(false);
+  const [roundChoice, setRoundChoice] = useState(DEFAULT_ROUND_LEVEL); // step picked before "Round up" is pressed
   // every quotation shown here has its own running number (does nothing if it already has one)
   useEffect(() => { ensureQuoteSerial(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1567,7 +1590,7 @@ export default function SummaryPage() {
       id: `custom-${Date.now()}`,
       name: customAddonName,
       price: price,
-      qty: customAddonQty,
+      qty: Math.max(1, parseInt(customAddonQty, 10) || 1),
       isCustom: true,
       cardDesc: "Custom item added by sales representative.",
       image: ""
@@ -1583,7 +1606,7 @@ export default function SummaryPage() {
     setCustomer(prev => ({ ...prev, quotationRef: value, ref: value }));
   };
 
-  const { withMarkup, afterDiscount, addonsTotal, isPackagePrice, currency, rate } = computePriceSummary();
+  const { withMarkup, afterDiscount, addonsTotal, isPackagePrice, currency, rate, exactAfterDiscount, exactWithMarkup, exactAddonsTotal, itemRoundStep } = computePriceSummary();
   const machineHeading = getMachineHeading(machineType, customer, currentMachineModel);
 
 
@@ -1606,6 +1629,9 @@ export default function SummaryPage() {
       currency,
       rate,
       quotationDate,
+      bankSummary,
+      roundUpLevel,
+      itemRoundStep,
     });
   }, [
     isClient, customer, machineType, currentMachineModel, selectedMachineModelLabel,
@@ -1616,6 +1642,7 @@ export default function SummaryPage() {
     showAddonPricing, quotationDate,
     conversionRate,
     currency, rate,
+    bankSummary, roundUpLevel, itemRoundStep,
   ]);
 
   // Define optItems for local UI rendering (mirror logic in buildProposalData)
@@ -1668,9 +1695,39 @@ export default function SummaryPage() {
       name: item.customName || item.name || "",
       qty: item.qty || 1,
       rawPrice: base,
-      price: item.price != null ? fmtPrice(displayVal, currency) : "—"
+      price: item.price != null ? fmtPrice(roundUpTo(Math.round(displayVal), itemRoundStep), currency) : "—"
     };
   });
+
+  // "Round up": shown by the final price and again in the bank price summary (one setting)
+  const roundUpControl = (label) => (
+    <div className="flex items-center gap-2">
+      <select
+        aria-label={label}
+        value={roundUpLevel || roundChoice}
+        onChange={e => { const v = Number(e.target.value); setRoundChoice(v); if (roundUpLevel) setRoundUpLevel(v); }}
+        className="h-9 rounded-lg border border-emerald-300 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+      >
+        {roundSteps(currency).map((step, i) => (
+          <option key={step} value={i + 1}>next {currency === "USD" ? "$" + step.toLocaleString("en-US") : "₹" + step.toLocaleString("en-IN")}</option>
+        ))}
+      </select>
+      <button
+        type="button"
+        aria-pressed={roundUpLevel > 0}
+        onClick={() => setRoundUpLevel(roundUpLevel ? 0 : roundChoice)}
+        title={roundUpLevel ? "Go back to the exact prices" : bankSummary ? "Round the machine price and every line of the bank table up" : "Round the basic and final price up"}
+        className={`h-9 px-4 whitespace-nowrap rounded-lg text-xs font-bold border transition-colors ${roundUpLevel ? "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700" : "bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-100"}`}
+      >
+        {roundUpLevel ? "✓ Rounded up · Undo" : "⤴ Round up"}
+      </button>
+    </div>
+  );
+  // the figure the bank will see, and how much rounding put on top of the exact prices
+  const bankTotal = proposalData?.price_summary;
+  const roundingAdded = bankTotal && roundUpLevel
+    ? bankTotal.total - Math.round((discount > 0 ? exactAfterDiscount : exactWithMarkup) + exactAddonsTotal)
+    : 0;
 
   return (
     <div className="min-h-screen bg-brand-light pt-24 sm:pt-28">
@@ -1744,7 +1801,7 @@ export default function SummaryPage() {
                 <input
                   type="number" min="0" max="200" step="0.1"
                   value={markup ?? ""}
-                  onChange={e => setMarkup(e.target.value === "" ? 0 : parseFloat(e.target.value) || 0)}
+                  onChange={e => setMarkup(Math.min(200, Math.max(0, parseFloat(e.target.value) || 0)))}
                   placeholder="e.g. 20"
                   className="w-full h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 />
@@ -1755,7 +1812,7 @@ export default function SummaryPage() {
                 <input
                   type="number" min="0" max="100" step="0.1"
                   value={discount ?? ""}
-                  onChange={e => setDiscount(e.target.value === "" ? 0 : parseFloat(e.target.value) || 0)}
+                  onChange={e => setDiscount(Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)))}
                   placeholder="e.g. 5"
                   className="w-full h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 />
@@ -1778,16 +1835,24 @@ export default function SummaryPage() {
           </div>
 
           {/* Final Price */}
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 mb-4">
-            <div className="text-xs text-emerald-600 uppercase tracking-wide font-semibold mb-1">
-              {discount > 0 ? "Final Price (After Discount)" : "Final Price"}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 mb-4 flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <div className="text-xs text-emerald-600 uppercase tracking-wide font-semibold mb-1">
+                {discount > 0 ? "Final Price (After Discount)" : "Final Price"}
+              </div>
+              <div className="text-2xl font-bold text-emerald-600">
+                {fmtPrice(discount > 0 ? afterDiscount : withMarkup, currency) || "0"}
+              </div>
+              <div className="text-xs text-emerald-500 italic mt-1">
+                {fmtWords(discount > 0 ? afterDiscount : withMarkup, currency)}
+              </div>
+              {showPricingFields && roundUpLevel > 0 && (
+                <div className="text-[11px] text-slate-400 mt-1">
+                  Before rounding: {fmtPrice(discount > 0 ? exactAfterDiscount : exactWithMarkup, currency)}
+                </div>
+              )}
             </div>
-            <div className="text-2xl font-bold text-emerald-600">
-              {fmtPrice(discount > 0 ? afterDiscount : withMarkup, currency) || "0"}
-            </div>
-            <div className="text-xs text-emerald-500 italic mt-1">
-              {fmtWords(discount > 0 ? afterDiscount : withMarkup, currency)}
-            </div>
+            {roundUpControl("Round up to")}
           </div>
 
           {/* Input fields */}
@@ -2387,6 +2452,34 @@ export default function SummaryPage() {
                 </div>
               );
             })()}
+            {/* ── BANK PRICE SUMMARY ───────────────────────────────────── */}
+            <div className={`mt-3 flex items-center gap-3 flex-wrap rounded-xl border-2 px-4 py-3 ${bankSummary ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white"}`}>
+              <div className="flex-1 min-w-[220px]">
+                <div className="text-xs font-bold text-slate-700">Bank price summary</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {bankSummary
+                    ? "On: one table with the machine, every optional item and the total is on the Items Not Included page, in place of the separate price lines. The scope of supply page shows only the scope. Round up rounds every line of the table."
+                    : "Puts the machine price and every optional item with its price in one table in the commercial section, for bank verification."}
+                </div>
+                {bankTotal && (
+                  <div className="text-sm font-extrabold text-emerald-700 mt-1.5">
+                    Bank table total: {bankTotal.totalText}
+                    {showPricingFields && roundingAdded > 0 && (
+                      <span className="ml-2 text-[11px] font-normal text-slate-400">rounding added {fmtPrice(roundingAdded, currency)}</span>
+                    )}
+                  </div>
+                )}
+              </div>
+              {bankSummary && roundUpControl("Round up bank table to")}
+              <button
+                type="button"
+                aria-pressed={bankSummary}
+                onClick={() => setBankSummary(!bankSummary)}
+                className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold border-2 transition-colors ${bankSummary ? "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700" : "bg-white text-brand-blue border-brand-blue/30 hover:bg-brand-blue/5"}`}
+              >
+                {bankSummary ? "✓ On · Turn off" : "🏦 Price summary for bank"}
+              </button>
+            </div>
           </section>
         )}
 
@@ -2537,13 +2630,13 @@ export default function SummaryPage() {
                   const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
                   for (let i = 0; i < pageList.length; i++) {
                     toast.update(loadingToast, { description: `Rendering page ${i + 1} of ${pageList.length}...` });
-                    const canvas = await html2canvas(pageList[i], {
+                    const canvas = await withPdfTextFix(() => html2canvas(pageList[i], {
                       scale: 2, useCORS: true, allowTaint: true,
                       backgroundColor: "#ffffff", logging: false,
                       width: PAGE_W_PX, height: PAGE_H_PX,
                       windowWidth: PAGE_W_PX, windowHeight: PAGE_H_PX,
                       x: 0, y: 0,
-                    });
+                    }));
                     const imgData = canvas.toDataURL("image/jpeg", 0.95);
                     if (i > 0) pdf.addPage();
                     pdf.addImage(imgData, "JPEG", 0, 0, A4_W_MM, A4_H_MM);

@@ -46,6 +46,9 @@ import { useRouter } from "next/router";
 import { createRoot } from "react-dom/client";
 import { AdroitQuotation } from "./components/quotation/AdroitQuotation";
 import { KioskFlyer } from "./components/quotation/KioskFlyer";
+import { cleanRoundLevel, lineAmount, roundStepFor, roundUpTo } from "./lib/priceRounding";
+import { withPdfTextFix } from "./lib/pdfTextFix";
+import { isSavedFileUrl } from "./lib/safeUrl";
 import { generateNextQuotationRef } from './utils/quotationGenerator';
 import { generateScopeDesc, generateWinder, generateSecondaryNip, MONO_ABA_TOWER_DESC } from "./utils/generateScopeDesc";
 
@@ -131,6 +134,8 @@ export function ConfigProvider({ children }) {
   const [markup, setMarkup] = useState(0);
   const [showMarkupField, setShowMarkupField] = useState(false);
   const [showDiscountField, setShowDiscountField] = useState(false);
+  const [roundUpLevel, setRoundUpLevel] = useState(0);   // 0 = off; see lib/priceRounding
+  const [bankSummary, setBankSummary] = useState(false); // proposal shows all prices on one page, for the bank
   const [customOutput, setCustomOutput] = useState("");
   const [customLayflat, setCustomLayflat] = useState("");
   const [customRollerWidth, setCustomRollerWidth] = useState("");
@@ -209,7 +214,7 @@ export function ConfigProvider({ children }) {
       customer, machineType, selected, selectedAddons, discount, markup,
       customOutput, customLayflat, customRollerWidth, scopeOverrides,
       quoteTemplate, showPricingFields, showPrices, showAddonPricing,
-      showMarkupField, showDiscountField, conversionRate, presetBasePrice, presetBaseComponents
+      showMarkupField, showDiscountField, conversionRate, presetBasePrice, presetBaseComponents, roundUpLevel
     });
 
     // If we haven't set a base snapshot yet, set it now (likely just after import)
@@ -237,7 +242,8 @@ export function ConfigProvider({ children }) {
     customOutput, customLayflat, customRollerWidth, scopeOverrides,
     quoteTemplate, showPricingFields, showPrices, showAddonPricing,
     showMarkupField, showDiscountField, conversionRate, presetBasePrice, presetBaseComponents,
-    quotationDate // included so we only check if a date is present
+    quotationDate, // included so we only check if a date is present
+    roundUpLevel
   ]);
 
   const components = COMPONENTS_DATA;
@@ -342,6 +348,8 @@ export function ConfigProvider({ children }) {
       }
       if (typeof savedData.discount === "number") setDiscount(savedData.discount);
       if (typeof savedData.markup === "number") setMarkup(savedData.markup);
+      setRoundUpLevel(cleanRoundLevel(savedData.roundUpLevel));
+      setBankSummary(savedData.bankSummary === true);
       if (typeof savedData.machineModelIndex === "number") {
         setMachineModelIndex(savedData.machineModelIndex);
       }
@@ -430,6 +438,8 @@ export function ConfigProvider({ children }) {
           showAddonPricing,
           showPricingFields,
           showPrices,
+          roundUpLevel,
+          bankSummary,
           savedAt: new Date().toISOString(),
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -437,7 +447,7 @@ export function ConfigProvider({ children }) {
         console.warn("Failed to save storage:", e);
       }
     }
-  }, [customer, machineType, selected, selectedAddons, machineModelIndex, discount, markup, selectedMachineModelLabel, customMode, customOutput, customLayflat, presetBasePrice, presetBaseComponents, conversionRate, scopeOverrides, quoteTemplate, showMarkupField, showDiscountField, showAddonPricing, showPricingFields, showPrices]);
+  }, [customer, machineType, selected, selectedAddons, machineModelIndex, discount, markup, selectedMachineModelLabel, customMode, customOutput, customLayflat, presetBasePrice, presetBaseComponents, conversionRate, scopeOverrides, quoteTemplate, showMarkupField, showDiscountField, showAddonPricing, showPricingFields, showPrices, roundUpLevel, bankSummary]);
 
   // Real-time synchronization for Quotation Reference
   useEffect(() => {
@@ -452,8 +462,11 @@ export function ConfigProvider({ children }) {
       // Auto-sync for AE/ standard, legacy AET/ or initial state
       const isInitial = prev.quotationRef === "Loading..." || prev.quotationRef?.startsWith("AET/");
       const isStandard = prev.quotationRef?.startsWith("AE/");
+      // "Customize this family yourself" blanks the reference. Build a fresh one here, or every custom quote
+      // is printed with the same .../0000/01 and no running number.
+      const isBlankCustom = !prev.quotationRef && prev.customMachine;
 
-      if (isInitial || isStandard) {
+      if (isInitial || isStandard || isBlankCustom) {
         // Upgrade legacy format and normalize sequence (ensure 2 digits)
         const parts = (prev.quotationRef || "").split('/');
         // last part = revision of this customer's quotation (01 first quote, 02 first revision ...)
@@ -478,9 +491,10 @@ export function ConfigProvider({ children }) {
         } else {
           // Extract roller width number or use "MW" placeholder
           const rollerMatched = String(customRollerWidth).match(/\d+/);
-          const roller = rollerMatched ? rollerMatched[0] : "MW";
+          const customBuild = prev.customMachine && !currentMachineModel;
+          const roller = rollerMatched ? rollerMatched[0] : customBuild ? "0000" : "MW";
 
-          const prefix = refLetter(currentMachineModel, machineType);
+          const prefix = roller === "0000" ? "" : refLetter(currentMachineModel, machineType);
 
           newRef = `AE/${reg}/${prefix}${roller}/${serialPart}${seq}`;
         }
@@ -1404,6 +1418,10 @@ export function ConfigProvider({ children }) {
 
   // ---------------- COMPONENT CRUD ----------------
 
+  // These pop-ups are asked for from inside a state update. Showing one straight away changes the pop-up list while
+  // React is still drawing, which React reports as an error, so each is shown just after.
+  const toastLater = (t) => queueMicrotask(() => toast.push(t));
+
 
   function addComponent(category, item, metadata = null) {
     setSelected((prev) => {
@@ -1415,7 +1433,7 @@ export function ConfigProvider({ children }) {
         const last = duplicateToastRef.current[item.id] || 0;
         if (now - last > 800) {
           duplicateToastRef.current[item.id] = now;
-          toast.push({
+          toastLater({
             title: "Already added",
             description: item.name,
             variant: "info",
@@ -1426,7 +1444,7 @@ export function ConfigProvider({ children }) {
       }
 
       // For dynamic items or new items, notify and add/replace
-      toast.push({
+      toastLater({
         title: foundIndex !== -1 ? "Updated" : "Added",
         description: metadata?.customName || item.name,
         variant: "success",
@@ -1457,7 +1475,7 @@ export function ConfigProvider({ children }) {
     setSelected((prev) => {
       const item = prev.find((p) => p.id === id);
       if (item) {
-        toast.push({
+        toastLater({
           title: "Removed",
           description: `${item.name} removed from configuration`,
           variant: "error",
@@ -1486,7 +1504,7 @@ export function ConfigProvider({ children }) {
         const last = duplicateToastRef.current[item.id] || 0;
         if (now - last > 800) {
           duplicateToastRef.current[item.id] = now;
-          toast.push({
+          toastLater({
             title: "Already added",
             description: item.name,
             variant: "info",
@@ -1497,7 +1515,7 @@ export function ConfigProvider({ children }) {
       }
 
       // For dynamic items or new items, notify and add/replace
-      toast.push({
+      toastLater({
         title: foundIndex !== -1 ? "Updated" : "Added",
         description: metadata?.customName || item.name,
         variant: "success",
@@ -1521,7 +1539,7 @@ export function ConfigProvider({ children }) {
       const item = prev.find((p) => p.id === id);
       // Skip toast for internal summary lines (grand-total-line) — button state is feedback enough
       if (item && id !== "grand-total-line") {
-        toast.push({
+        toastLater({
           title: "Add-on removed",
           description: `${item.name} removed`,
           variant: "error",
@@ -2138,7 +2156,7 @@ export function ConfigProvider({ children }) {
 
     const afterDiscount =
       discount && discount > 0
-        ? withMarkup * (1 - discount / 100)
+        ? withMarkup * (1 - Math.min(discount, 100) / 100)
         : withMarkup;
 
     // --- Currency Conversion ---
@@ -2151,13 +2169,32 @@ export function ConfigProvider({ children }) {
       rate = conversionRate || 94; // Fallback to 94 to avoid div zero
     }
 
+    // "Round up" moves only the basic and final machine prices; optional add-ons keep their own prices.
+    const step = roundStepFor(roundUpLevel, currency);
+    const exactWithMarkup = isExport ? Math.ceil(withMarkup * EXPORT_PRICE_MARKUP / rate) : withMarkup;
+    const exactAfterDiscount = isExport ? Math.ceil(afterDiscount * EXPORT_PRICE_MARKUP / rate) : afterDiscount;
+    const shownWithMarkup = roundUpTo(exactWithMarkup, step);
+    const shownAfterDiscount = roundUpTo(exactAfterDiscount, step);
+    // the bank price summary also rounds every optional line, and its total is the sum of those lines
+    const itemRoundStep = bankSummary && machineType !== "material-handling" ? step : 0;
+    const toDisplay = (v) => (isExport ? (v * EXPORT_PRICE_MARKUP) / rate : v);
+    // The total is the sum of the printed lines, so a price table always adds up (converting the rupee total to
+    // dollars in one go left it a few dollars more than its lines).
+    const sumLines = (s) => visibleAddons.reduce((sum, item) => sum + lineAmount(item, { toDisplay, step: s }), 0);
+    const exactAddonsTotal = sumLines(0);
+    const shownAddonsTotal = itemRoundStep ? sumLines(itemRoundStep) : exactAddonsTotal;
+
     return {
       basicTotal: isExport ? Math.ceil(basicTotal * EXPORT_PRICE_MARKUP / rate) : basicTotal,
-      addonsTotal: isExport ? Math.ceil(addonsTotal * EXPORT_PRICE_MARKUP / rate) : addonsTotal,
+      addonsTotal: shownAddonsTotal,
+      exactAddonsTotal,
+      itemRoundStep,
       beforeMargin: isExport ? Math.ceil(beforeMargin * EXPORT_PRICE_MARKUP / rate) : beforeMargin,
-      withMarkup: isExport ? Math.ceil(withMarkup * EXPORT_PRICE_MARKUP / rate) : withMarkup,
-      afterDiscount: isExport ? Math.ceil(afterDiscount * EXPORT_PRICE_MARKUP / rate) : afterDiscount,
-      totalWithAddons: isExport ? Math.ceil((afterDiscount + addonsTotal) * EXPORT_PRICE_MARKUP / rate) : (afterDiscount + addonsTotal),
+      withMarkup: shownWithMarkup,
+      afterDiscount: shownAfterDiscount,
+      exactWithMarkup,
+      exactAfterDiscount,
+      totalWithAddons: shownAfterDiscount + shownAddonsTotal,
       isPackagePrice: presetBasePrice > 0,
       currency,
       rate,
@@ -2167,7 +2204,7 @@ export function ConfigProvider({ children }) {
         afterDiscount
       }
     };
-  }, [selected, selectedAddons, markup, discount, presetBasePrice, customer.region, conversionRate, machineType]);
+  }, [selected, selectedAddons, markup, discount, presetBasePrice, customer.region, conversionRate, machineType, roundUpLevel, bankSummary]);
 
   // Generate a quotation reference number similar to your proposals
   function generateQuotationRef() {
@@ -2192,7 +2229,7 @@ export function ConfigProvider({ children }) {
     const qRef = safeCustomer.ref || safeCustomer.quotationRef || (typeof generateQuotationRef === 'function' ? generateQuotationRef() : "DRAFT");
 
     // --- PRICE CALC (Refactored to use computePriceSummary) ---
-    const { withMarkup, afterDiscount, addonsTotal, currency, rate, isPackagePrice } = computePriceSummary();
+    const { withMarkup, afterDiscount, addonsTotal, currency, rate, isPackagePrice, itemRoundStep } = computePriceSummary();
     const finalRounded = Math.round(afterDiscount || 0);
 
     // Number to words helper with currency
@@ -2582,14 +2619,12 @@ export function ConfigProvider({ children }) {
 
         return !isBimetallic && !isLoadcell && !isGrandTotal && !isDieRotation && !isLeverScreenChanger && a.id !== "winder-manual-back-to-back-dynamic";
       }).map((a, idx) => {
-        const rawPrice = (a.price || 0) * (a.qty || 1);
-        const convertedPrice = isExport ? (rawPrice * EXPORT_PRICE_MARKUP / rate) : rawPrice;
         return {
           item_no: idx + 1,
           name: a.customName || a.name,
           category: a.category || "",
           qty: a.qty || 1,
-          price: convertedPrice,
+          price: lineAmount(a, { toDisplay: (v) => (isExport ? (v * EXPORT_PRICE_MARKUP) / rate : v), step: itemRoundStep }),
           markup: a.markup || 0,
           discount: a.discount || 0,
         };
@@ -2700,7 +2735,7 @@ export function ConfigProvider({ children }) {
         return loads;
       })(),
     };
-  }, [customer, selected, selectedAddons, markup, discount, machineType, customOutput, conversionRate, currentMachineModel, scopeOverrides, customLayflat, customRollerWidth]);
+  }, [customer, selected, selectedAddons, markup, discount, machineType, customOutput, conversionRate, currentMachineModel, scopeOverrides, customLayflat, customRollerWidth, computePriceSummary]);
 
   // ---------------- EXPORT: KIOSK QR (html2pdf + KioskFlyer template) ----------------
 
@@ -2751,14 +2786,14 @@ export function ConfigProvider({ children }) {
       });
 
       const element = container.querySelector("#kiosk-flyer-root");
-      const pdfBlob = await html2pdf().from(element).set({
+      const pdfBlob = await withPdfTextFix(() => html2pdf().from(element).set({
         margin: 0,
         filename: 'flyer.pdf',
         image: { type: 'png' },
         html2canvas: { scale: 2, useCORS: true, letterRendering: true, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
-        pagebreak: { mode: 'avoid-all' }
-      }).outputPdf('blob');
+        // no 'avoid-all' page breaking: on this one-page flyer it moved a long table off the page altogether
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true }
+      }).outputPdf('blob'));
 
       const reader = new FileReader();
       reader.readAsDataURL(pdfBlob);
@@ -2792,6 +2827,8 @@ export function ConfigProvider({ children }) {
               showDiscountField,
               showAddonPricing,
               showPrices,
+              roundUpLevel,
+              bankSummary,
               presetBasePrice,
               presetBaseComponents,
               quotationDate: quotationDate || new Date().toLocaleDateString("en-IN")
@@ -2903,6 +2940,8 @@ export function ConfigProvider({ children }) {
           showDiscountField,
           showAddonPricing,
           showPrices,
+          roundUpLevel,
+          bankSummary,
           presetBasePrice,
           presetBaseComponents,
           quotationDate: quotationDate || new Date().toLocaleDateString("en-IN")
@@ -2992,6 +3031,10 @@ export function ConfigProvider({ children }) {
       if (loadedLeadUrlRef.current === loadUrl) return;
       loadedLeadUrlRef.current = loadUrl;
       const fetchAndApply = async () => {
+        if (!isSavedFileUrl(String(loadUrl), window.location.origin)) {
+          toast.push({ title: "Could not load", description: "That quotation link is not allowed.", variant: "error" });
+          return;
+        }
         const loadingToast = toast.push({ title: "Loading configuration...", variant: "loading", persist: true });
         try {
           const res = await fetch(loadUrl);
@@ -3116,6 +3159,8 @@ export function ConfigProvider({ children }) {
 
         if (typeof r.markup_percent === "number") setMarkup(r.markup_percent);
         if (typeof r.discount_percent === "number") setDiscount(r.discount_percent);
+        setRoundUpLevel(cleanRoundLevel(r.roundUpLevel));
+        setBankSummary(r.bankSummary === true);
         if (typeof r.machineModelIndex === "number") setMachineModelIndex(r.machineModelIndex);
         if (r.selectedMachineModelLabel) setSelectedMachineModelLabel(r.selectedMachineModelLabel);
         if (typeof r.customMode === "boolean") setCustomMode(r.customMode);
@@ -3288,6 +3333,9 @@ export function ConfigProvider({ children }) {
           }
         }
 
+        setRoundUpLevel(0);
+        setBankSummary(false);
+
         // 6) Apply state (this overwrites existing config)
         rebuiltCustomer.unlocked = true;
         setCustomer(rebuiltCustomer);
@@ -3342,6 +3390,8 @@ export function ConfigProvider({ children }) {
 
         if (typeof data.discount === "number") setDiscount(data.discount);
         if (typeof data.markup === "number") setMarkup(data.markup);
+        setRoundUpLevel(0);
+        setBankSummary(false);
 
         toast.push({
           title: "Old JSON imported",
@@ -3522,6 +3572,8 @@ export function ConfigProvider({ children }) {
     setCustomMode(false);
     setDiscount(0);
     setMarkup(0);
+    setRoundUpLevel(0);
+    setBankSummary(false);
     setQuoteTemplate(process.env.NODE_ENV === "development" ? "v2" : "classic");
     setShowPricingFields(false);
     setCustomOutput("");
@@ -3554,6 +3606,10 @@ export function ConfigProvider({ children }) {
     setDiscount,
     markup,
     setMarkup,
+    roundUpLevel,
+    setRoundUpLevel,
+    bankSummary,
+    setBankSummary,
     customOutput,
     setCustomOutput,
     customLayflat,

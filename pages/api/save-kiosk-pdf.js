@@ -11,7 +11,8 @@ export default function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
     try {
-        const { pdfBase64, customerName } = req.body;
+        const { pdfBase64, customerName } = req.body || {};
+        if (typeof pdfBase64 !== 'string' || !pdfBase64) return res.status(400).json({ error: 'A PDF is required.' });
 
         // Clean data
         const base64Data = pdfBase64.replace(/^data:application\/pdf;base64,/, "");
@@ -19,9 +20,9 @@ export default function handler(req, res) {
         // Generate filename: Quoteref_customername_city
         const quoteRef = req.body.quotationRef || 'NoRef';
         const city = req.body.city || 'NoCity';
-        const safeRef = String(quoteRef).replace(/[^a-z0-9]/gi, '_');
-        const safeName = (customerName || 'Visitor').replace(/[^a-z0-9]/gi, '_');
-        const safeCity = String(city).replace(/[^a-z0-9]/gi, '_');
+        const safeRef = String(quoteRef).replace(/[^a-z0-9]/gi, '_').slice(0, 60);
+        const safeName = String(customerName || 'Visitor').replace(/[^a-z0-9]/gi, '_').slice(0, 60);
+        const safeCity = String(city).replace(/[^a-z0-9]/gi, '_').slice(0, 40);
         
         const filename = `${safeRef}_${safeName}_${safeCity}.pdf`;
 

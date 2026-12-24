@@ -606,7 +606,7 @@ function ScopePage2({ components, electricals, pageNum, total }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // PAGE 4 — ANNEXURE 3: PRICE
 // ═══════════════════════════════════════════════════════════════════════════════
-function PricingPage({ pricing, optionalItems, pageNum, total }) {
+function PricingPage({ pricing, optionalItems, priceSummary, customer, pageNum, total }) {
   const p = pricing || {};
   // grandTotal comes directly from the pricing object (set when user clicks "Add to Proposal")
   const grandTotal = (p.grandTotal != null && p.grandTotal > 0) ? p.grandTotal : null;
@@ -630,6 +630,43 @@ function PricingPage({ pricing, optionalItems, pageNum, total }) {
     <Page2 pageNum={pageNum} total={total}>
       <AnnexTitle num={3} label="Price" />
 
+      {priceSummary ? (
+        <>
+          {/* Bank price summary: machine, every optional item and one total; no other price lines */}
+          <SecBar>Price Summary</SecBar>
+          {(customer?.company || customer?.name) && (
+            <div style={{ fontSize: "9pt", fontFamily: F, color: INK, marginBottom: "6px" }}>
+              <b>Customer:</b> M/s. {[customer.company || customer.name, customer.city].filter(Boolean).join(", ")}
+            </div>
+          )}
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "9pt", fontFamily: F, marginBottom: "8px" }}>
+            <thead>
+              <tr>
+                <th style={{ ...TH, width: "8%", textAlign: "center" }}>Sr. No</th>
+                <th style={{ ...TH, textAlign: "left" }}>Description</th>
+                <th style={{ ...TH, width: "8%", textAlign: "center" }}>Qty</th>
+                <th style={{ ...TH, width: "24%", textAlign: "right" }}>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {priceSummary.rows.map((row, i) => (
+                <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#fff" : LIGHT }}>
+                  <td style={{ ...TD, textAlign: "center" }}>{i + 1}</td>
+                  <td style={TD}>{row.name}{row.detail ? ` - ${row.detail}` : ""}</td>
+                  <td style={{ ...TD, textAlign: "center" }}>{row.qty}</td>
+                  <td style={{ ...TD, textAlign: "right", whiteSpace: "nowrap" }}>{row.amountText}</td>
+                </tr>
+              ))}
+              <tr style={{ backgroundColor: "#eef3ff" }}>
+                <td colSpan={3} style={{ ...TD, textAlign: "right", fontWeight: "bold", color: NAVY }}>Total</td>
+                <td style={{ ...TD, textAlign: "right", fontWeight: "bold", color: GREEN, fontSize: "10.5pt", whiteSpace: "nowrap" }}>{priceSummary.totalText}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style={{ fontSize: "9pt", fontFamily: F, color: INK, fontWeight: "bold", marginBottom: "14px" }}>Total in words: {priceSummary.totalWords}</div>
+        </>
+      ) : (
+        <>
       {/* Basic machine price */}
       <SecBar>Basic Machine Price</SecBar>
       <table
@@ -807,6 +844,8 @@ function PricingPage({ pricing, optionalItems, pageNum, total }) {
               )}
             </tbody>
           </table>
+        </>
+      )}
         </>
       )}
 
@@ -1440,6 +1479,8 @@ export const AdroitQuotation2 = memo(
         <PricingPage
           pricing={pricing}
           optionalItems={optItems}
+          priceSummary={data.price_summary}
+          customer={customer}
           pageNum={4}
           total={total}
         />

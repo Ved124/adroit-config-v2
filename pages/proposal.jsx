@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { FaFilePdf, FaGlobe, FaYoutube, FaBookOpen, FaChevronRight, FaStar } from 'react-icons/fa';
+import { isSavedFileUrl } from '../src/lib/safeUrl';
 
 const AdroitProposalLanding = () => {
   const router = useRouter();
@@ -14,7 +15,9 @@ const AdroitProposalLanding = () => {
     }
   }, [router.isReady]);
 
-  const customerName = (name || 'Valued Customer').toUpperCase();
+  const customerName = String(name || 'Valued Customer').slice(0, 80).toUpperCase();
+  // anyone can write this link: only open a proposal that is one of our own saved files
+  const proposalPdf = isReady && isSavedFileUrl(pdf, window.location.origin) ? pdf : null;
 
   const buttons = [
     {
@@ -23,7 +26,8 @@ const AdroitProposalLanding = () => {
       subtitle: 'View your customized machine proposal',
       icon: <FaFilePdf />,
       color: 'bg-red-600',
-      action: () => window.open(pdf, '_blank'),
+      action: () => window.open(proposalPdf, '_blank', 'noopener'),
+      hidden: !proposalPdf,
       featured: true
     },
     {
@@ -97,7 +101,7 @@ const AdroitProposalLanding = () => {
 
         {/* Action Buttons */}
         <div className="flex-1 space-y-4">
-          {buttons.map((btn, index) => (
+          {buttons.filter((b) => !b.hidden).map((btn, index) => (
             <button
               key={btn.id}
               onClick={btn.action}

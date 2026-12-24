@@ -86,7 +86,7 @@ export default function AdminLogin() {
             color: "#94a3b8", fontSize: "13px", textDecoration: "none",
           }}
         >
-          ← Back to Configurator
+          ← Back to Customer Details
         </Link>
       </form>
     </div>

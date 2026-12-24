@@ -354,7 +354,7 @@ export default function ModelEditor() {
   return (
     <AdminLayout title={isNew ? "New Machine Model" : `Edit — ${model.label || model.code}`}>
       <Head>
-        <title>{isNew ? "New Model" : model.code} — Machine Manager</title>
+        <title>{`${isNew ? "New Model" : model.code} — Machine Manager`}</title>
       </Head>
 
       {error && <div style={{ color: "#dc2626", marginBottom: "16px" }}>{error}</div>}

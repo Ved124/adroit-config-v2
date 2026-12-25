@@ -18,21 +18,24 @@ export function useProformaLayout(doc, { grouping = "intl", watermark = "" } = {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => {
     if (!env || !doc) return null;
-    const { ops } = layoutProforma(doc, { grouping, watermark, measure: env.measure, imageSizes: env.imageSizes });
-    return { ops, images: env.images };
+    const { pages } = layoutProforma(doc, { grouping, watermark, measure: env.measure, imageSizes: env.imageSizes });
+    return { pages, images: env.images };
   }, [env, doc, grouping, watermark]);
 }
 
+// one SVG per page of the invoice
 export default function ProformaPreview({ doc, grouping = "intl", watermark = "", width = 600 }) {
   const out = useProformaLayout(doc, { grouping, watermark });
   const height = (width * PAGE_H) / PAGE_W;
   return (
-    <svg id="proforma-preview" viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} width={width} height={height} style={{ display: "block", background: "#fff" }} xmlns="http://www.w3.org/2000/svg">
-      <style>{FONT_CSS}</style>
-      {!out ? (
-        <text x={PAGE_W / 2} y={PAGE_H / 2} textAnchor="middle" fontSize="12" fill="#94a3b8">Preparing preview...</text>
-      ) : (
-        out.ops.map((o, i) => {
+    <div id="proforma-preview" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {(out ? out.pages : [null]).map((ops, page) => (
+        <svg key={page} viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} width={width} height={height} style={{ display: "block", background: "#fff" }} xmlns="http://www.w3.org/2000/svg">
+          <style>{FONT_CSS}</style>
+          {!ops ? (
+            <text x={PAGE_W / 2} y={PAGE_H / 2} textAnchor="middle" fontSize="12" fill="#94a3b8">Preparing preview...</text>
+          ) : (
+        ops.map((o, i) => {
           if (o.t === "rect") return <rect key={i} x={o.x} y={o.y} width={o.w} height={o.h} fill={o.fill || "none"} stroke={o.stroke || "none"} strokeWidth={o.lw} />;
           if (o.t === "line") return <line key={i} x1={o.x1} y1={o.y1} x2={o.x2} y2={o.y2} stroke={o.color || "#000"} strokeWidth={o.lw} />;
           if (o.t === "image") { const im = out.images[o.key]; return im ? <image key={i} href={im.dataUrl} x={o.x} y={o.y} width={o.w} height={o.h} preserveAspectRatio="none" /> : null; }
@@ -56,7 +59,9 @@ export default function ProformaPreview({ doc, grouping = "intl", watermark = ""
             </text>
           );
         })
-      )}
-    </svg>
+          )}
+        </svg>
+      ))}
+    </div>
   );
 }

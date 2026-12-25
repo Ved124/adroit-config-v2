@@ -105,9 +105,12 @@ function drawOps(pdf, ops, images) {
 
 export async function buildProformaPdf(doc, { grouping = "intl", watermark = "" } = {}) {
   const env = await loadEnv(doc.seller);
-  const { ops } = layoutProforma(doc, { grouping, watermark, measure: env.measure, imageSizes: env.imageSizes });
+  const { pages } = layoutProforma(doc, { grouping, watermark, measure: env.measure, imageSizes: env.imageSizes });
   const pdf = await newPdf();
-  drawOps(pdf, ops, env.images);
+  pages.forEach((ops, i) => {
+    if (i) pdf.addPage();
+    drawOps(pdf, ops, env.images);
+  });
   pdf.setProperties({ title: `Proforma Invoice ${doc.piNumber || ""}`.trim(), author: doc.seller?.name || "", subject: "Proforma Invoice", creator: "Adroit Configurator" });
   const blob = pdf.output("blob");
   const base64 = await new Promise((resolve, reject) => { const r = new FileReader(); r.onloadend = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob); });

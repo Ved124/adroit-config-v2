@@ -1,7 +1,7 @@
 // src/lib/proforma/layout.js
 //
-// Works out where everything goes on the proforma page and returns a flat list of drawing operations
-// (rectangles, lines, text, images) in points on an A4 page. The same list is drawn two ways:
+// Works out where everything goes and returns, for each A4 page, a flat list of drawing operations (rectangles,
+// lines, text, images) in points. A long item list continues onto further pages. The same lists are drawn two ways:
 //   - into a PDF with real, selectable text (src/lib/proforma/pdf.js)
 //   - as an SVG for the live preview (components/proforma/ProformaPreview.jsx)
 // so the preview is exactly what the PDF contains. Text is measured with the same font in both.
@@ -9,7 +9,7 @@
 // Layout follows Adroit's existing proforma: logo + company block, office / shipping address blocks with the
 // order, PI and GSTIN references, the item table with CGST / SGST / IGST columns, delivery / payment terms and
 // the totals, the amount in words, bank details and the signature block.
-import { calcForDoc, fmtDMY, formatMoney, formatMoneyAuto, formatNumber } from "./gst";
+import { MAX_ITEMS, calcForDoc, fmtDMY, formatMoney, formatMoneyAuto, formatNumber } from "./gst";
 
 export const PAGE_W = 595.28;
 export const PAGE_H = 841.89;
@@ -23,10 +23,9 @@ const PAD = 3.7;
 const FS = { body: 8.6, small: 7.5, head: 7.2, name: 9.8, title: 14.5, sign: 9.4 };
 const LH = 1.3;
 const MIN_ROWS = 8; // the item area is padded with empty rows, as on the existing sheet
-const MAX_ITEMS = 16;
 
 // widths of the item table columns (sum = BW)
-const COLS = [28, 112.28, 42, 20, 24, 52, 52, 19.5, 52.5, 19.5, 52.5, 19.5, 52.5];
+const COLS = [28, 110.28, 42, 20, 24, 52, 52, 19.5, 52.5, 19.5, 52.5, 19.5, 52.5];
 const [C_SR, C_DESC, C_HSN, C_QTY, C_UOM, C_RATE, C_TAX, C_CR, C_CA, C_SR2, C_SA, C_IR, C_IA] = COLS.map((_, i) => i);
 
 export const IMAGE_KEYS = ["logo", "signature", "stamp"];
@@ -61,7 +60,8 @@ export function wrapText(measure, str, maxW, size, bold = false) {
 
 // doc: the proforma record (seller block included). env: { measure(str,size,bold)->pt, imageSizes:{logo:{w,h},...} }
 export function layoutProforma(doc, { grouping = "intl", watermark = "", measure, imageSizes = {} } = {}) {
-  const ops = [];
+  const pages = [];
+  let ops = []; // the page being drawn
   const calc = calcForDoc(doc);
   const seller = doc.seller || {};
   const buyer = doc.buyer || {};
@@ -78,10 +78,13 @@ export function layoutProforma(doc, { grouping = "intl", watermark = "", measure
   const textBlock = (lines, x, top, size, o = {}) => lines.forEach((l, i) => l && text(l, x, top + 2.4 + size * 0.86 + i * lineH(size), { size, ...o }));
 
   // ---------------------------------------------------------------- title
-  const titleY = 56;
-  text("PROFORMA INVOICE", PAGE_W / 2, titleY, { size: FS.title, bold: true, color: "#4a7ebb", align: "center" });
-  const tw = measure("PROFORMA INVOICE", FS.title, true);
-  line(PAGE_W / 2 - tw / 2, titleY + 2, PAGE_W / 2 + tw / 2, titleY + 2, 0.9, "#4a7ebb");
+  const title = () => {
+    const titleY = 56;
+    text("PROFORMA INVOICE", PAGE_W / 2, titleY, { size: FS.title, bold: true, color: "#4a7ebb", align: "center" });
+    const tw = measure("PROFORMA INVOICE", FS.title, true);
+    line(PAGE_W / 2 - tw / 2, titleY + 2, PAGE_W / 2 + tw / 2, titleY + 2, 0.9, "#4a7ebb");
+  };
+  title();
 
   const top = 70;
   let y = top;
@@ -151,29 +154,30 @@ export function layoutProforma(doc, { grouping = "intl", watermark = "", measure
 
   // header: two rows (CGST / SGST / IGST groups on top, RATE / AMT below)
   const H1 = 13.5, H2 = 13.5, HH = H1 + H2;
-  rect(X0, y, BW, HH, { fill: GREY });
-  const headTop = y;
-  const headLabels = [[C_SR, "SR.NO."], [C_DESC, "DESCRIPTION"], [C_HSN, "HSN/SAC CODE"], [C_QTY, "QTY"], [C_UOM, "UOM"], [C_RATE, "RATE (INR)"], [C_TAX, "TAXABLE VALUE"]];
-  headLabels.forEach(([c, label]) => {
-    const ls2 = wrap(label, cw(c) - 4, FS.head, false);
-    const bottom = headTop + HH - 3.2;
-    ls2.forEach((s, k) => text(s, mid(c, c), bottom - (ls2.length - 1 - k) * lineH(FS.head), { size: FS.head, align: "center" }));
-  });
-  [[C_CR, "CGST"], [C_SR2, "SGST"], [C_IR, "IGST"]].forEach(([c, label]) => {
-    text(label, mid(c, c + 1), headTop + 9.6, { size: FS.head, align: "center" });
-    line(xs[c], headTop + H1, xs[c + 2], headTop + H1);
-    text("RATE", mid(c, c), headTop + H1 + 9.6, { size: FS.head, align: "center" });
-    text("AMT", mid(c + 1, c + 1), headTop + H1 + 9.6, { size: FS.head, align: "center" });
-  });
-  y += HH;
-  line(X0, y, X0 + BW, y);
+  const tableHeader = () => {
+    rect(X0, y, BW, HH, { fill: GREY });
+    const headTop = y;
+    const headLabels = [[C_SR, "SR.NO."], [C_DESC, "DESCRIPTION"], [C_HSN, "HSN/SAC CODE"], [C_QTY, "QTY"], [C_UOM, "UOM"], [C_RATE, "RATE (INR)"], [C_TAX, "TAXABLE VALUE"]];
+    headLabels.forEach(([c, label]) => {
+      const ls2 = wrap(label, cw(c) - 4, FS.head, false);
+      const bottom = headTop + HH - 3.2;
+      ls2.forEach((s, k) => text(s, mid(c, c), bottom - (ls2.length - 1 - k) * lineH(FS.head), { size: FS.head, align: "center" }));
+    });
+    [[C_CR, "CGST"], [C_SR2, "SGST"], [C_IR, "IGST"]].forEach(([c, label]) => {
+      text(label, mid(c, c + 1), headTop + 9.6, { size: FS.head, align: "center" });
+      line(xs[c], headTop + H1, xs[c + 2], headTop + H1);
+      text("RATE", mid(c, c), headTop + H1 + 9.6, { size: FS.head, align: "center" });
+      text("AMT", mid(c + 1, c + 1), headTop + H1 + 9.6, { size: FS.head, align: "center" });
+    });
+    y += HH;
+    line(X0, y, X0 + BW, y);
+    return headTop;
+  };
 
   // item rows
   const items = (doc.lines || []).slice(0, MAX_ITEMS);
-  const rowsToShow = Math.max(MIN_ROWS, items.length);
   const sameHsn = items.length > 0 && items.every((l) => String(l.hsn) === String(items[0].hsn));
   const showCgst = calc.taxMode === "intra", showIgst = calc.taxMode === "inter";
-  const bodyTop = y;
   const num = (s, c, yy, o = {}) => {
     let size = FS.small;
     while (size > 5.6 && measure(s, size, false) > cw(c) - 3.4) size -= 0.2; // a very large amount shrinks a little instead of spilling over
@@ -181,56 +185,49 @@ export function layoutProforma(doc, { grouping = "intl", watermark = "", measure
   };
   const ctr = (s, c, yy) => text(s, mid(c, c), yy, { size: FS.small, align: "center" });
   const MINROW = 15.6;
-  for (let i = 0; i < rowsToShow; i++) {
-    const l = items[i], r = calc.rows[i];
-    const dl = l ? wrap(l.description, cw(C_DESC) - 2 * PAD, FS.small, false) : [""];
-    const h = Math.max(MINROW, dl.length * lineH(FS.small) + 4.4);
-    const base = y + 2.4 + FS.small * 0.86;
-    if (l) {
-      ctr(String(i + 1), C_SR, base);
-      textBlock(dl, cx(C_DESC) + PAD, y, FS.small);
-      if (!sameHsn) ctr(l.hsn, C_HSN, base);
-      ctr(formatNumber(l.qty, { decimals: Number.isInteger(Number(l.qty)) ? 0 : 2 }), C_QTY, base);
-      ctr(l.uom, C_UOM, base);
-      num(money2(l.rate), C_RATE, base);
-      num(money2(r.taxable), C_TAX, base);
-      ctr(rateTxt(r.cgstRate), C_CR, base);
-      num(showCgst ? money2(r.cgst) : "0", C_CA, base);
-      ctr(rateTxt(r.sgstRate), C_SR2, base);
-      num(showCgst ? money2(r.sgst) : "0", C_SA, base);
-      ctr(rateTxt(r.igstRate), C_IR, base);
-      num(showIgst ? money2(r.igst) : "0", C_IA, base);
+  const desc = items.map((l) => wrap(l.description, cw(C_DESC) - 2 * PAD, FS.small, false));
+  const rowH = (i) => (i < items.length ? Math.max(MINROW, desc[i].length * lineH(FS.small) + 4.4) : MINROW);
+  // rows: item numbers to print on this page (numbers past the last item are the empty padding rows)
+  const drawRows = (rows) => {
+    const bodyTop = y;
+    rows.forEach((i, k) => {
+      const l = items[i], r = calc.rows[i];
+      const base = y + 2.4 + FS.small * 0.86;
+      if (l) {
+        ctr(String(i + 1), C_SR, base);
+        textBlock(desc[i], cx(C_DESC) + PAD, y, FS.small);
+        if (!sameHsn) ctr(l.hsn, C_HSN, base);
+        ctr(formatNumber(l.qty, { decimals: Number.isInteger(Number(l.qty)) ? 0 : 2 }), C_QTY, base);
+        ctr(l.uom, C_UOM, base);
+        num(money2(l.rate), C_RATE, base);
+        num(money2(r.taxable), C_TAX, base);
+        ctr(rateTxt(r.cgstRate), C_CR, base);
+        num(showCgst ? money2(r.cgst) : "0", C_CA, base);
+        ctr(rateTxt(r.sgstRate), C_SR2, base);
+        num(showCgst ? money2(r.sgst) : "0", C_SA, base);
+        ctr(rateTxt(r.igstRate), C_IR, base);
+        num(showIgst ? money2(r.igst) : "0", C_IA, base);
+      }
+      y += rowH(i);
+      if (sameHsn && k < rows.length - 1) {
+        // the HSN code is one merged cell down the whole item block: no row lines through it
+        line(X0, y, xs[C_HSN], y);
+        line(xs[C_HSN + 1], y, X0 + BW, y);
+      } else line(X0, y, X0 + BW, y);
+    });
+    if (sameHsn && rows.length) text(items[0].hsn, mid(C_HSN, C_HSN), bodyTop + (y - bodyTop) / 2 + 3, { size: FS.small, align: "center" });
+  };
+  const verticals = (headTop, bottom) => {
+    for (let i = 1; i < COLS.length; i++) {
+      if (i === C_CA || i === C_SA || i === C_IA) {
+        // between the RATE and AMT sub-columns of a group: only below the group header
+        vline(i, headTop + H1, bottom);
+      } else vline(i, headTop, bottom);
     }
-    y += h;
-    if (sameHsn && i < rowsToShow - 1) {
-      // the HSN code is one merged cell down the whole item block: no row lines through it
-      line(X0, y, xs[C_HSN], y);
-      line(xs[C_HSN + 1], y, X0 + BW, y);
-    } else line(X0, y, X0 + BW, y);
-  }
-  if (sameHsn) text(items[0].hsn, mid(C_HSN, C_HSN), bodyTop + (y - bodyTop) / 2 + 3, { size: FS.small, align: "center" });
+  };
 
-  // totals row
-  const TOT_H = 15.6;
-  const tb = y + 2.4 + FS.body * 0.86;
-  text("Total", cx(C_SR) + PAD, tb, { size: FS.body });
-  if (calc.qty) ctr(formatNumber(calc.qty, { decimals: Number.isInteger(calc.qty) ? 0 : 2 }), C_QTY, tb);
-  num(money2(calc.taxable), C_TAX, tb);
-  num(moneyAuto(calc.cgst), C_CA, tb);
-  num(moneyAuto(calc.sgst), C_SA, tb);
-  num(moneyAuto(calc.igst), C_IA, tb);
-  const tableBottomTotals = y + TOT_H;
-  // vertical lines of the whole table (header, rows, total row)
-  for (let i = 1; i < COLS.length; i++) {
-    if (i === C_CA || i === C_SA || i === C_IA) {
-      // between the RATE and AMT sub-columns of a group: only below the group header
-      vline(i, headTop + H1, tableBottomTotals);
-    } else vline(i, headTop, tableBottomTotals);
-  }
-  y = tableBottomTotals;
-  line(X0, y, X0 + BW, y);
-
-  // ---------------------------------------------------------------- terms and totals
+  // ---------------------------------------------------------------- what goes under the last item
+  const TOT_H = 15.6, SIGN_H = 86, signW = 201;
   const rightW = 206.6, labW = 112.5, colonW = 6;
   const leftW = BW - rightW;
   const rx = X0 + leftW;
@@ -240,56 +237,124 @@ export function layoutProforma(doc, { grouping = "intl", watermark = "", measure
     { left: `Payment Terms: ${doc.terms?.paymentTerms || ""}`, label: "Total Tax", val: moneyAuto(calc.tax) },
     { left: `Remarks: ${doc.terms?.remarks || ""}`, label: roundRow ? "Round off" : "", val: roundRow ? `${formatNumber(calc.roundOff, { ...g, decimals: 2 })}₹` : "" },
     { left: "", label: "Invoice Total :", val: moneyAuto(calc.total), total: true },
-  ];
-  const termTop = y;
-  let totalRowTop = y;
-  termRows.forEach((r) => {
-    if (r.total) totalRowTop = y;
+  ].map((r) => {
     const lw = wrap(r.left, leftW - 2 * PAD, FS.body, false);
-    const h = Math.max(15.8, lw.length * lineH(FS.body) + 3.5);
-    textBlock(lw, X0 + PAD, y, FS.body);
-    if (r.total) {
-      rect(rx, y, rightW, h, { fill: GREY });
-      text(r.label, rx + labW + colonW - PAD, y + 2.4 + FS.body * 0.86 + 0.3, { align: "right" });
-      text(r.val, X0 + BW - PAD, y + 2.4 + FS.body * 0.86 + 0.3, { align: "right", bold: true });
-    } else {
-      text(r.label, rx + labW / 2, y + 2.4 + FS.body * 0.86, { align: "center" });
-      if (r.label) text(":", rx + labW + colonW / 2, y + 2.4 + FS.body * 0.86, { align: "center" });
-      text(r.val, X0 + BW - PAD, y + 2.4 + FS.body * 0.86, { align: "right" });
-    }
-    y += h;
-    line(X0, y, X0 + BW, y);
+    return { ...r, lw, h: Math.max(15.8, lw.length * lineH(FS.body) + 3.5) };
   });
-  line(rx, termTop, rx, y);
-  line(rx + labW, termTop, rx + labW, totalRowTop);
-  line(rx + labW + colonW, termTop, rx + labW + colonW, y);
-
-  // amount in words
   const wl = wrap(`Invoice Value(In words): ${calc.words}`, BW - 2 * PAD, FS.body, false);
-  textBlock(wl, X0 + PAD, y, FS.body);
-  y += Math.max(15.8, wl.length * lineH(FS.body) + 3.5);
-  line(X0, y, X0 + BW, y);
+  const wordsH = Math.max(15.8, wl.length * lineH(FS.body) + 3.5);
+  const footerH = TOT_H + termRows.reduce((sum, r) => sum + r.h, 0) + wordsH + SIGN_H;
 
-  // ---------------------------------------------------------------- bank + signature
-  const SIGN_H = 86, signW = 201;
-  const bankLines = [
-    `${[seller.bankName, "A/C NO.: " + (seller.accountNo || "")].filter(Boolean).join(" ")} / IFSC CODE : ${seller.ifsc || ""}`,
-    ...(seller.branch ? [`BRANCH: ${seller.branch}`] : []),
-    `GSTIN NO.: ${seller.gstin || ""}`,
-  ];
-  bankLines.forEach((s, i) => text(s, X0 + PAD + 1, y + 14 + i * lineH(FS.body) * 1.2, { size: FS.body }));
-  const sx = X0 + BW - signW;
-  line(sx, y, sx, y + SIGN_H);
-  text(`For ${titleCase(seller.name)}`, sx + signW / 2, y + 13, { size: FS.sign, align: "center" });
-  const st = imageSizes.stamp || { w: 1, h: 1 }, sg = imageSizes.signature || { w: 96, h: 58 };
-  if (seller.useStamp && seller.stampImage) { const s = Math.min(50 / st.w, 50 / st.h); ops.push({ t: "image", key: "stamp", x: sx + 18, y: y + 18, w: st.w * s, h: st.h * s }); }
-  if (seller.useSignature && seller.signatureImage) { const s = Math.min(72 / sg.w, 44 / sg.h); ops.push({ t: "image", key: "signature", x: sx + 70, y: y + 21, w: sg.w * s, h: sg.h * s }); }
-  text(seller.signatoryLabel || "Authorised Signatory", sx + signW / 2, y + SIGN_H - 6, { size: FS.sign, align: "center" });
-  y += SIGN_H;
+  const footer = (headTop) => {
+    // totals row
+    const tb = y + 2.4 + FS.body * 0.86;
+    text("Total", cx(C_SR) + PAD, tb, { size: FS.body });
+    if (calc.qty) ctr(formatNumber(calc.qty, { decimals: Number.isInteger(calc.qty) ? 0 : 2 }), C_QTY, tb);
+    num(money2(calc.taxable), C_TAX, tb);
+    num(moneyAuto(calc.cgst), C_CA, tb);
+    num(moneyAuto(calc.sgst), C_SA, tb);
+    num(moneyAuto(calc.igst), C_IA, tb);
+    const tableBottomTotals = y + TOT_H;
+    verticals(headTop, tableBottomTotals); // vertical lines of the whole table (header, rows, total row)
+    y = tableBottomTotals;
+    line(X0, y, X0 + BW, y);
 
-  // outer border
-  rect(X0, top, BW, y - top, { stroke: "#000000", lw: OUTER });
+    // terms and totals
+    const termTop = y;
+    let totalRowTop = y;
+    termRows.forEach((r) => {
+      if (r.total) totalRowTop = y;
+      textBlock(r.lw, X0 + PAD, y, FS.body);
+      if (r.total) {
+        rect(rx, y, rightW, r.h, { fill: GREY });
+        text(r.label, rx + labW + colonW - PAD, y + 2.4 + FS.body * 0.86 + 0.3, { align: "right" });
+        text(r.val, X0 + BW - PAD, y + 2.4 + FS.body * 0.86 + 0.3, { align: "right", bold: true });
+      } else {
+        text(r.label, rx + labW / 2, y + 2.4 + FS.body * 0.86, { align: "center" });
+        if (r.label) text(":", rx + labW + colonW / 2, y + 2.4 + FS.body * 0.86, { align: "center" });
+        text(r.val, X0 + BW - PAD, y + 2.4 + FS.body * 0.86, { align: "right" });
+      }
+      y += r.h;
+      line(X0, y, X0 + BW, y);
+    });
+    line(rx, termTop, rx, y);
+    line(rx + labW, termTop, rx + labW, totalRowTop);
+    line(rx + labW + colonW, termTop, rx + labW + colonW, y);
 
-  if (watermark) text(watermark, PAGE_W / 2 + 8, 470, { size: 98, bold: true, color: "#b40000", align: "center", angle: 24, opacity: 0.13 });
-  return { ops, height: y };
+    // amount in words
+    textBlock(wl, X0 + PAD, y, FS.body);
+    y += wordsH;
+    line(X0, y, X0 + BW, y);
+
+    // bank + signature
+    const bankLines = [
+      `${[seller.bankName, "A/C NO.: " + (seller.accountNo || "")].filter(Boolean).join(" ")} / IFSC CODE : ${seller.ifsc || ""}`,
+      ...(seller.branch ? [`BRANCH: ${seller.branch}`] : []),
+      `GSTIN NO.: ${seller.gstin || ""}`,
+    ];
+    bankLines.forEach((s, i) => text(s, X0 + PAD + 1, y + 14 + i * lineH(FS.body) * 1.2, { size: FS.body }));
+    const sx = X0 + BW - signW;
+    line(sx, y, sx, y + SIGN_H);
+    text(`For ${titleCase(seller.name)}`, sx + signW / 2, y + 13, { size: FS.sign, align: "center" });
+    const st = imageSizes.stamp || { w: 1, h: 1 }, sg = imageSizes.signature || { w: 96, h: 58 };
+    if (seller.useStamp && seller.stampImage) { const s = Math.min(50 / st.w, 50 / st.h); ops.push({ t: "image", key: "stamp", x: sx + 18, y: y + 18, w: st.w * s, h: st.h * s }); }
+    if (seller.useSignature && seller.signatureImage) { const s = Math.min(72 / sg.w, 44 / sg.h); ops.push({ t: "image", key: "signature", x: sx + 70, y: y + 21, w: sg.w * s, h: sg.h * s }); }
+    text(seller.signatoryLabel || "Authorised Signatory", sx + signW / 2, y + SIGN_H - 6, { size: FS.sign, align: "center" });
+    y += SIGN_H;
+  };
+
+  // ---------------------------------------------------------------- which items go on which page
+  const BOTTOM = PAGE_H - 20;
+  const NOTE_H = 15.6, CONT_H = 16; // "continued on the next page" / the reference band of a further page
+  const firstRoom = BOTTOM - (y + HH);
+  const moreRoom = BOTTOM - (top + CONT_H + HH);
+  const span = (rows) => rows.reduce((sum, i) => sum + rowH(i), 0);
+  const range = (n) => Array.from({ length: n }, (_, i) => i);
+  // one page when it all fits, padded with empty rows (fewer of them if long descriptions need the space)
+  let padded = Math.max(MIN_ROWS, items.length);
+  while (padded > items.length && span(range(padded)) + footerH > firstRoom) padded--;
+  let chunks = [range(padded)];
+  if (span(chunks[0]) + footerH > firstRoom) {
+    chunks = [[]];
+    let room = firstRoom - NOTE_H;
+    items.forEach((_, i) => {
+      const chunk = chunks[chunks.length - 1];
+      if (chunk.length && span(chunk) + rowH(i) > room) { chunks.push([i]); room = moreRoom - NOTE_H; }
+      else chunk.push(i);
+    });
+    // totals and signature follow the last items; if they do not fit under them, a few items move over with them
+    const last = chunks[chunks.length - 1];
+    if (span(last) + footerH > (chunks.length === 1 ? firstRoom : moreRoom)) {
+      let n = Math.min(3, last.length - 1);
+      while (n > 0 && span(last.slice(-n)) + footerH > moreRoom) n--;
+      chunks.push(n > 0 ? last.splice(-n) : []);
+    }
+  }
+
+  chunks.forEach((rows, p) => {
+    if (p > 0) {
+      pages.push(ops);
+      ops = [];
+      title();
+      y = top;
+      rect(X0, y, BW, CONT_H, { fill: GREY });
+      text(`PI No.: ${doc.piNumber || "(assigned when issued)"}    Date: ${fmtDMY(doc.piDate)}`, X0 + PAD, y + 11);
+      text(`${String(billing.name || "").slice(0, 55)} (continued)`, X0 + BW - PAD, y + 11, { align: "right" });
+      y += CONT_H;
+      line(X0, y, X0 + BW, y);
+    }
+    const headTop = tableHeader();
+    drawRows(rows);
+    if (p === chunks.length - 1) footer(headTop);
+    else {
+      verticals(headTop, y);
+      text("Continued on the next page", X0 + BW - PAD, y + 11, { size: FS.small, align: "right" });
+      y += NOTE_H;
+    }
+    rect(X0, top, BW, y - top, { stroke: "#000000", lw: OUTER }); // outer border
+    if (chunks.length > 1) text(`Page ${p + 1} of ${chunks.length}`, PAGE_W / 2, PAGE_H - 8, { size: FS.head, align: "center" });
+    if (watermark) text(watermark, PAGE_W / 2 + 8, 470, { size: 98, bold: true, color: "#b40000", align: "center", angle: 24, opacity: 0.13 });
+  });
+  pages.push(ops);
+  return { pages, height: y };
 }

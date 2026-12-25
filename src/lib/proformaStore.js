@@ -16,7 +16,7 @@
 //   data/<id>__<timestamp>.json            every saved version of a proforma (newest wins; older ones stay as history)
 //   pdf/<id>.pdf                           the issued PDF
 import { mergeSettings, sanitizeSettings, sellerSnapshot } from "./proforma/settings";
-import { computeInvoice, decideTaxMode, financialYear, formatPiNumber, pad, toISODate, validateProforma } from "./proforma/gst";
+import { computeInvoice, decideTaxMode, financialYear, formatPiNumber, pad, toISODate, validateProforma, MAX_ITEMS } from "./proforma/gst";
 import { httpError } from "./httpError";
 import { isCloud, makeBackend } from "./storeBackend";
 import { enquiryKey } from "./pipeline";
@@ -30,29 +30,30 @@ const backend = makeBackend({ prefix: "proforma/", localRoot: () => process.env.
 // Blob listings lag behind writes by up to a minute, so what this process wrote is remembered and merged in
 // (the same trick the catalog store uses). Other instances catch up on their own.
 const recentDocs = new Map(); // id -> doc
-let cachedSettings = null;
 let cachedSettingsUrl = null;
 
 // ------------------------------------------------------------------ settings
+// Several copies of the server run at once on the live site and each only knows what it saved itself, so the
+// settings are read from storage every time. (Remembering them for good meant that a copy which had looked before
+// the details were entered went on saying "GSTIN and bank account are missing".) The newest copy seen is kept:
+// storage can lag a save by up to a minute, and a read that fails must not blank the details.
+let lastSettings = null;
+
 export async function getSettings() {
-  if (cachedSettings) return cachedSettings;
   const be = backend();
-  let saved = null;
   try {
-    let entry = null;
-    if (isCloud()) {
-      entry = cachedSettingsUrl ? { url: cachedSettingsUrl } : (await be.list("settings.json"))[0] || null;
-    } else entry = { path: "settings.json" };
-    if (entry) {
-      const text = await be.readText(entry);
-      if (text) saved = JSON.parse(text);
+    let entry = { path: "settings.json" };
+    if (isCloud()) entry = cachedSettingsUrl ? { url: cachedSettingsUrl } : (await be.list("settings.json"))[0] || null;
+    const text = entry ? await be.readText(entry) : null;
+    if (text) {
+      const saved = JSON.parse(text);
       if (entry.url) cachedSettingsUrl = entry.url;
+      if (!lastSettings || String(saved.savedAt || "") >= String(lastSettings.savedAt || "")) lastSettings = saved;
     }
   } catch (e) {
-    console.error("proformaStore.getSettings: using defaults -", e.message);
+    console.error("proformaStore.getSettings: could not read -", e.message);
   }
-  cachedSettings = mergeSettings(saved);
-  return cachedSettings;
+  return mergeSettings(lastSettings);
 }
 
 export async function saveSettings(input) {
@@ -60,10 +61,11 @@ export async function saveSettings(input) {
   if (errors.length) throw httpError(400, errors.join(" "));
   // "Next serial" is a floor for the current financial year only; numbering restarts every April.
   settings.nextSerialFy = financialYear(toISODate());
+  settings.savedAt = new Date().toISOString();
   const r = await backend().putText("settings.json", JSON.stringify(settings, null, 2), {});
   if (r.url) cachedSettingsUrl = r.url;
-  cachedSettings = mergeSettings(settings);
-  return cachedSettings;
+  lastSettings = settings;
+  return mergeSettings(settings);
 }
 
 // ------------------------------------------------------------------ PI numbers
@@ -165,7 +167,7 @@ function finalise(doc, settings) {
   const seller = sellerSnapshot(settings);
   const supply = doc.exportLut ? "" : doc.placeOfSupplyStateCode || "";
   const taxMode = decideTaxMode({ sellerStateCode: seller.stateCode, supplyStateCode: supply, exportLut: !!doc.exportLut }) || "inter";
-  const lines = (doc.lines || []).slice(0, 40).map((l) => ({
+  const lines = (doc.lines || []).slice(0, MAX_ITEMS).map((l) => ({
     description: String(l.description || "").slice(0, 1200),
     hsn: String(l.hsn || "").trim(),
     qty: Number(l.qty) || 0,

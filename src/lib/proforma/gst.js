@@ -234,6 +234,8 @@ export function formatPiNumber({ pattern = DEFAULT_PI_PATTERN, date, serial, ser
 }
 
 // ---------------------------------------------------------------- validation
+// a long item list runs onto further pages; this only stops a runaway document
+export const MAX_ITEMS = 100;
 // settings: seller settings, doc: the proforma record. Returns { errors: [], warnings: [] }
 export function validateProforma(doc, settings = {}) {
   const errors = [], warnings = [];
@@ -254,7 +256,7 @@ export function validateProforma(doc, settings = {}) {
   if (g.valid && b.billing?.stateCode && g.stateCode !== b.billing.stateCode) warnings.push(`The GSTIN is of ${g.state}, but the office address state is different.`);
   const lines = doc.lines || [];
   if (!lines.length) errors.push("Add at least one item.");
-  if (lines.length > 16) errors.push("A proforma page holds up to 16 items.");
+  if (lines.length > MAX_ITEMS) errors.push(`A proforma holds up to ${MAX_ITEMS} items.`);
   lines.forEach((l, i) => {
     const n = i + 1;
     if (!String(l.description || "").trim()) errors.push(`Item ${n}: add a description.`);

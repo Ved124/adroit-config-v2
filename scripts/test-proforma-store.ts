@@ -43,6 +43,10 @@ const fakePdf = Buffer.from("%PDF-1.4 test pdf bytes");
 // ---- settings
 const d0 = await store.getSettings();
 check("fresh settings use the default wordings", d0.presets.paymentTerms.length >= 2 && d0.defaultHsn === "84772000" && d0.gstin === "");
+// on the live site several copies of the server run: this one has just looked (nothing saved yet), another one saves
+fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ ...companySettings, savedAt: "2026-01-01T00:00:00.000Z" }));
+const elsewhere = await store.getSettings();
+check("details saved by another copy of the server are seen", elsewhere.gstin === "24ABCDE1234F1Z6" && elsewhere.accountNo === "123456789012", elsewhere.gstin || "still blank");
 await rejects("bad GSTIN is refused", () => store.saveSettings({ ...companySettings, gstin: "24ABCDE1234F1ZX1" }), 400);
 await rejects("bad IFSC is refused", () => store.saveSettings({ ...companySettings, ifsc: "123" }), 400);
 await rejects("PI format without {SERIAL} is refused", () => store.saveSettings({ ...companySettings, piPattern: "AE{YY}" }), 400);

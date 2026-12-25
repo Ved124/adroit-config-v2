@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import AdminLayout from "../../../components/admin/AdminLayout";
 import ProformaPreview from "../../../components/proforma/ProformaPreview";
-import { GST_STATES, calcForDoc, checkGstin, formatMoneyAuto, stateByCode, validateProforma } from "../../../src/lib/proforma/gst";
+import { GST_STATES, MAX_ITEMS, calcForDoc, checkGstin, formatMoneyAuto, stateByCode, validateProforma } from "../../../src/lib/proforma/gst";
 import { sellerSnapshot } from "../../../src/lib/proforma/settings";
 import { blankDoc, blankLine, docFromLead, duplicateOf } from "../../../src/lib/proforma/fromQuote";
 import { buildProformaPdf, downloadBlob } from "../../../src/lib/proforma/pdf";
@@ -325,7 +325,7 @@ export default function ProformaEditPage() {
                 </div>
               );
             })}
-            <button type="button" style={btn("#fff", "#2563eb", { border: "1px dashed #93c5fd", width: "100%" })} disabled={doc.lines.length >= 16} onClick={addLine}>+ Add item</button>
+            <button type="button" style={btn("#fff", "#2563eb", { border: "1px dashed #93c5fd", width: "100%" })} disabled={doc.lines.length >= MAX_ITEMS} onClick={addLine}>+ Add item</button>
             {quoteDiff && <div style={{ marginTop: 10, fontSize: 12, color: "#92400e", background: "#fffbeb", padding: "8px 10px", borderRadius: 6 }}>The quotation total was {formatMoneyAuto(doc.quote.total, { grouping: settings.grouping })} (before GST). This proforma's taxable total is {formatMoneyAuto(calc.taxable, { grouping: settings.grouping })}.</div>}
           </div>
 
@@ -349,7 +349,7 @@ export default function ProformaEditPage() {
         </fieldset>
 
         {/* ------------------------------------------------ totals + preview */}
-        <div style={{ position: "sticky", top: 12 }}>
+        <div style={{ position: "sticky", top: 12, maxHeight: "calc(100vh - 24px)", overflowY: "auto" }}>
           {doc.status === "draft" && (check.errors.length > 0 || check.warnings.length > 0) && (
             <div style={{ ...card, padding: 12 }}>
               {check.errors.map((e, i) => <div key={"e" + i} style={{ fontSize: 12, color: "#b91c1c", marginBottom: 3 }}>● {e}</div>)}

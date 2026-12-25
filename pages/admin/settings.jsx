@@ -11,7 +11,7 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    fetch("/api/catalog")
+    fetch(`/api/catalog?t=${Date.now()}`)
       .then((r) => r.json())
       .then((data) => {
         const s = data.settings || { exportMarkup: 1.3 };

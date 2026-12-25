@@ -266,7 +266,7 @@ export default function ModelEditor() {
   useEffect(() => {
     if (!router.isReady) return;
     if (loadedCodeRef.current === code) return;
-    fetch("/api/catalog")
+    fetch(`/api/catalog?t=${Date.now()}`)
       .then((r) => r.json())
       .then((data) => {
         setCatalog(data);

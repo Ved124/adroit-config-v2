@@ -8,42 +8,35 @@
 // Every write snapshots the current catalog to `catalog/history/<timestamp>.json`
 // first, so a bad edit is always one blob download away from being undone.
 //
-// PERFORMANCE NOTE: measured directly against production Vercel Blob,
-// `list({ prefix })` — used to *discover* the catalog blob's current URL —
-// has its own indexing lag independent of the blob's actual content (30-40+
-// seconds observed), while fetching a already-known URL directly resolves in
-// a few seconds. Since the catalog blob's pathname is stable
-// (addRandomSuffix: false), its URL is deterministic for the lifetime of the
-// blob store — so the URL is cached at module scope after the first lookup
-// (or immediately after a write, which already knows its own fresh URL) and
-// reused directly, skipping list() entirely on the hot path. This is the
-// single highest-impact fix for "immediate publish" actually feeling
-// immediate. The cache resets on cold start, which just costs one list()
-// call to re-bootstrap — a fine, self-healing trade-off.
+// SEVERAL COPIES OF THE SERVER run at once on the live site, each knowing only
+// what it read or wrote itself. So:
+//  - reading: a copy reuses what it last read for a few seconds only, then reads
+//    again. (Keeping it for good meant a price or discount-limit change never
+//    reached the other copies.)
+//  - changing: the change must be made on exactly what is stored now, or saving
+//    would throw away somebody's earlier edit. See currentForWrite().
 //
-// EVEN a known-good direct URL still has read-after-write propagation lag on
-// the blob's *content* (observed empirically: a fresh, uncached read can
-// return pre-write content for anywhere from a few seconds up to ~30-50s
-// after a successful put()). A cache-busting query param does not shorten
-// this — it's backend propagation, not a client/CDN cache this process
-// controls. So beyond the URL cache above, this module also keeps the full
-// decoded catalog OBJECT in memory (`cachedCatalog`) once read successfully,
-// and every write updates that in-memory copy immediately alongside the blob
-// write. Every read/mutation in this process then uses that in-memory copy
-// as its source of truth instead of re-fetching from blob — which both
-// serves reads instantly and means two back-to-back admin edits in the same
-// process can never race against blob propagation lag to lose one of them.
-// A cold-started process (no cache yet) still falls back to one blob read to
-// bootstrap, same as before.
+// Storage can keep serving the previous version of a replaced file for up to a
+// minute, even with a cache-busting query. head() is not affected: it always
+// says which version is current, and put() can be told to overwrite only that
+// version (ifMatch).
+//
+// The catalog blob's pathname is stable (addRandomSuffix: false), so its URL is
+// looked up once with list() — which has its own lag of 30-40 seconds — and
+// reused after that.
 
-import { put, list } from "@vercel/blob";
+import { put, list, head, BlobPreconditionFailedError } from "@vercel/blob";
 import { getStaticCatalog } from "../data/catalogRegistry";
 
 const CATALOG_PATH = "catalog/catalog.json";
 const HISTORY_PREFIX = "catalog/history/";
 
+const REFRESH_MS = 15000; // how long a server copy reuses what it last read
+const PROPAGATION_MS = 90000; // after this long a replaced file is sure to be the new one everywhere
+const RETRY_WAIT_MS = 2000;
+
 let cachedCatalogUrl = null;
-let cachedCatalog = null;
+let known = null; // { catalog, etag, readAt } - etag only when it is certain which stored version this is
 
 function isCloudConfigured() {
   return !!process.env.BLOB_READ_WRITE_TOKEN;
@@ -52,6 +45,12 @@ function isCloudConfigured() {
 function bust(url) {
   return `${url}${url.includes("?") ? "&" : "?"}_cb=${Date.now()}`;
 }
+
+const timestamp = () => new Date(Date.now()).toISOString();
+const fromCode = () => ({ ...getStaticCatalog(), source: "static", updatedAt: null });
+const plainTag = (tag) => String(tag || "").replace(/^W\//, "").replace(/"/g, "");
+const userError = (status, message) => Object.assign(new Error(message), { status });
+const BUSY = "The catalogue was saved a moment ago and the new copy has not arrived yet, so nothing was changed. Try again in a minute.";
 
 // Resolves the catalog blob's current URL. Uses the cached value if present;
 // otherwise falls back to list() once to bootstrap it. Returns null if the
@@ -68,55 +67,81 @@ async function resolveCatalogUrl({ forceRefresh = false } = {}) {
   return cachedCatalogUrl;
 }
 
-// Reads the current catalog. Serves the in-process cache when populated
-// (see module header — sidesteps blob propagation lag entirely for this
-// process's lifetime). Otherwise falls back to blob storage, and further
-// falls back to the static .ts files (via getStaticCatalog()) if blob
-// storage isn't configured, the blob doesn't exist yet, or a read fails for
-// any reason — the app must never hard-fail just because the catalog blob
-// had a bad moment. Only a genuine blob read populates the cache — a
-// transient-error/static fallback is never cached, so the next call retries
-// the real read instead of getting stuck serving static defaults.
-export async function getCatalog() {
-  if (cachedCatalog) return cachedCatalog;
-
-  if (!isCloudConfigured()) {
-    return { ...getStaticCatalog(), source: "static", updatedAt: null };
+// -> { data, etag } as storage serves it right now (maybe a slightly old version), or null if never saved
+async function fetchStored() {
+  let url = await resolveCatalogUrl();
+  if (!url) return null;
+  let res = await fetch(bust(url), { cache: "no-store" });
+  if (!res.ok) {
+    // Cached URL may be stale (e.g. store recreated) — re-bootstrap once
+    // via list() before giving up.
+    url = await resolveCatalogUrl({ forceRefresh: true });
+    if (!url) return null;
+    res = await fetch(bust(url), { cache: "no-store" });
+    if (!res.ok) throw new Error(`Blob fetch failed: ${res.status}`);
   }
+  const data = await res.json();
+  if (!data || !Array.isArray(data.models)) {
+    throw new Error("Malformed catalog blob (missing models array)");
+  }
+  return { data, etag: res.headers.get("etag") };
+}
+
+function remember(data, etag = null) {
+  // storage can still hand out the previous version for a short while after a save: do not go backwards then
+  const seen = String(known?.catalog.savedAt || "");
+  if (seen > String(data.savedAt || "") && Date.now() - Date.parse(seen) < PROPAGATION_MS) {
+    known.readAt = Date.now();
+    return;
+  }
+  known = { catalog: { ...data, source: "blob", updatedAt: data.savedAt || timestamp() }, etag, readAt: Date.now() };
+}
+
+// Reads the current catalog. Falls back to what was last read, and further to
+// the static .ts files (via getStaticCatalog()) if blob storage isn't
+// configured, the blob doesn't exist yet, or nothing could ever be read — the
+// app must never hard-fail just because the catalog blob had a bad moment. The
+// static fallback is never remembered, so the next call tries the real read.
+export async function getCatalog() {
+  if (!isCloudConfigured()) return fromCode();
+  if (known && Date.now() - known.readAt < REFRESH_MS) return known.catalog;
 
   try {
-    let url = await resolveCatalogUrl();
-    if (!url) {
-      return { ...getStaticCatalog(), source: "static", updatedAt: null };
-    }
-
-    let res = await fetch(bust(url), { cache: "no-store" });
-    if (!res.ok) {
-      // Cached URL may be stale (e.g. store recreated) — re-bootstrap once
-      // via list() before giving up and falling back to static.
-      url = await resolveCatalogUrl({ forceRefresh: true });
-      if (!url) return { ...getStaticCatalog(), source: "static", updatedAt: null };
-      res = await fetch(bust(url), { cache: "no-store" });
-      if (!res.ok) throw new Error(`Blob fetch failed: ${res.status}`);
-    }
-
-    const data = await res.json();
-    if (!data || !Array.isArray(data.models)) {
-      throw new Error("Malformed catalog blob (missing models array)");
-    }
-
-    cachedCatalog = { ...data, source: "blob", updatedAt: new Date().toISOString() };
-    return cachedCatalog;
+    const stored = await fetchStored();
+    if (!stored) return known ? known.catalog : fromCode();
+    remember(stored.data);
+    return known.catalog;
   } catch (err) {
-    console.error("catalogStore.getCatalog: falling back to static catalog —", err.message);
-    return { ...getStaticCatalog(), source: "static", updatedAt: null };
+    console.error("catalogStore.getCatalog: could not read the catalog —", err.message);
+    return known ? known.catalog : fromCode();
   }
 }
 
-// Overwrites the live catalog. Always snapshots the previous version to
-// catalog/history/ first so any bad edit can be recovered by hand from the
-// Vercel Blob dashboard without needing a code change or redeploy.
-export async function saveCatalog(catalog) {
+// The version a change has to be made on: exactly what is stored now. -> { catalog, etag }
+// Refuses (rather than guesses) when that cannot be had, so nothing is ever saved over a newer or unread catalogue.
+async function currentForWrite() {
+  if (!isCloudConfigured()) return { catalog: fromCode(), etag: null };
+
+  const url = await resolveCatalogUrl();
+  if (!url) return { catalog: fromCode(), etag: null }; // the first save ever
+
+  for (let attempt = 0; ; attempt++) {
+    const meta = await head(url);
+    if (known?.etag === meta.etag) return { catalog: known.catalog, etag: meta.etag }; // this copy wrote it
+
+    const stored = await fetchStored();
+    if (!stored) throw userError(503, "The catalogue could not be read, so nothing was changed. Try again in a minute.");
+    const current =
+      plainTag(stored.etag) === plainTag(meta.etag) || Date.now() - new Date(meta.uploadedAt).getTime() > PROPAGATION_MS;
+    if (current) return { catalog: { ...stored.data, source: "blob" }, etag: meta.etag };
+
+    if (attempt >= 3) throw userError(409, BUSY);
+    await new Promise((resolve) => setTimeout(resolve, RETRY_WAIT_MS));
+  }
+}
+
+// Overwrites the live catalog, but only the version the change was based on.
+async function writeCatalog(catalog, base) {
   if (!isCloudConfigured()) {
     throw new Error("BLOB_READ_WRITE_TOKEN is not configured — cannot save catalog edits.");
   }
@@ -124,69 +149,55 @@ export async function saveCatalog(catalog) {
     throw new Error("Refusing to save malformed catalog (missing models array).");
   }
 
-  const prevUrl = await resolveCatalogUrl();
-  if (prevUrl) {
+  if (base.etag) {
     try {
-      const prevRes = await fetch(bust(prevUrl), { cache: "no-store" });
-      if (prevRes.ok) {
-        const prevText = await prevRes.text();
-        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-        await put(`${HISTORY_PREFIX}${stamp}.json`, prevText, {
-          access: "public",
-          contentType: "application/json",
-        });
-      }
+      const stamp = timestamp().replace(/[:.]/g, "-");
+      await put(`${HISTORY_PREFIX}${stamp}.json`, JSON.stringify(base.catalog, null, 2), {
+        access: "public",
+        contentType: "application/json",
+      });
     } catch (err) {
       // Don't let a failed snapshot block the save itself, but make it loud.
-      console.error("catalogStore.saveCatalog: failed to snapshot previous version —", err.message);
+      console.error("catalogStore: failed to snapshot previous version —", err.message);
     }
   }
 
-  const payload = JSON.stringify(catalog, null, 2);
-  const blob = await put(CATALOG_PATH, payload, {
+  const savedAt = timestamp();
+  const body = { ...catalog, savedAt };
+  const blob = await put(CATALOG_PATH, JSON.stringify(body, null, 2), {
     access: "public",
     contentType: "application/json",
     addRandomSuffix: false,
-    allowOverwrite: true,
+    ...(base.etag ? { allowOverwrite: true, ifMatch: base.etag } : { allowOverwrite: false }),
   });
 
-  // The writer already knows its own fresh URL — update the cache immediately
-  // so the very next read (even from this same request cycle) skips list()
-  // and goes straight to the URL we just wrote, instead of waiting for
-  // list()'s slower index to catch up.
   cachedCatalogUrl = blob.url;
-
-  return { url: blob.url, updatedAt: new Date().toISOString() };
+  known = { catalog: { ...body, source: "blob", updatedAt: savedAt }, etag: blob.etag, readAt: Date.now() };
 }
 
 // Serializes every catalog mutation through this in-process queue, so two
-// near-simultaneous admin writes (a fast double-click, two admin API calls
-// landing within the same burst) can't silently lose one to a stale
-// read-modify-write race — each mutation now gets its OWN fresh getCatalog()
-// read, only once every earlier queued mutation has actually finished
-// saving, instead of every caller racing to read+save independently.
-//
-// This does not guarantee safety across two different serverless instances
-// writing at the exact same moment — Vercel Blob's put() has no compare-
-// and-swap/ETag precondition to make that fully atomic. For this app's
-// actual usage (one admin, sequential edits from a single browser tab) that
-// residual risk is acceptable; a hard multi-writer guarantee would need a
-// transactional store instead of a JSON blob.
+// near-simultaneous admin writes on this server copy can't race each other.
+// Across server copies the ifMatch condition does that job: if somebody else
+// saved in between, the change is made again on top of their version.
 let writeQueue = Promise.resolve();
 
-// mutator receives the current catalog (in-process cache if present, else a
-// fresh blob/static read), returns the mutated catalog (or throws — e.g. a
-// validation/conflict error), and mutateCatalog saves the result and updates
-// the in-process cache so the very next read/mutation in this process sees
-// it immediately, without waiting on blob propagation lag. Returns whatever
-// mutator returns; rejects with whatever it throws.
+// mutator receives the current catalog (its own copy, so a failed change leaves
+// nothing behind) and returns the changed catalog, or throws — e.g. a
+// validation/conflict error. It can be called again if the save has to be
+// redone. Resolves with what mutator returned; rejects with whatever it throws.
 export function mutateCatalog(mutator) {
   const run = async () => {
-    const catalog = await getCatalog();
-    const result = await mutator(catalog);
-    await saveCatalog(result);
-    cachedCatalog = { ...result, source: "blob", updatedAt: new Date().toISOString() };
-    return result;
+    for (let attempt = 0; ; attempt++) {
+      const base = await currentForWrite();
+      const result = await mutator(JSON.parse(JSON.stringify(base.catalog)));
+      try {
+        await writeCatalog(result, base);
+        return result;
+      } catch (err) {
+        if (!(err instanceof BlobPreconditionFailedError)) throw err;
+        if (attempt >= 2) throw userError(409, BUSY);
+      }
+    }
   };
   const resultPromise = writeQueue.then(run, run);
   // Keep the queue alive even if this mutation fails, so later queued

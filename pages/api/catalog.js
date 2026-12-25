@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   // Short edge cache so repeated app loads (e.g. kiosk resets on exhibition
   // wifi) don't hit blob storage every time, while staying fresh enough that
   // an admin edit still feels "immediate".
-  res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=300");
+  res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=30");
 
   try {
     const catalog = await getCatalog();

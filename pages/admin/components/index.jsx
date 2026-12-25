@@ -15,7 +15,7 @@ export default function ComponentsHub() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch("/api/catalog")
+    fetch(`/api/catalog?t=${Date.now()}`)
       .then((r) => r.json())
       .then(setCatalog)
       .catch(() => setError("Failed to load catalog"));

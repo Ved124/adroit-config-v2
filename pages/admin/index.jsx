@@ -37,7 +37,7 @@ export default function AdminDashboard() {
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Could not save.");
       setLineupMsg(d.alreadySaved ? "Already saved - nothing to change." : `Saved. The catalogue now has ${d.after.models} models (${d.after.newModels} new, ${d.after.retired} kept hidden for old quotations). A copy of the previous catalogue was kept.`);
-      fetch("/api/catalog").then((r) => r.json()).then(setCatalog).catch(() => {});
+      fetch(`/api/catalog?t=${Date.now()}`).then((r) => r.json()).then(setCatalog).catch(() => {});
       loadLineup();
     } catch (e) {
       setLineupMsg(e.message);
@@ -47,7 +47,7 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    fetch("/api/catalog")
+    fetch(`/api/catalog?t=${Date.now()}`)
       .then((r) => r.json())
       .then(setCatalog)
       .catch(() => setError("Failed to load catalog"));

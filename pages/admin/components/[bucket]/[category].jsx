@@ -183,7 +183,7 @@ export default function CategoryEditor() {
   const loadedKeyRef = useRef(null);
 
   const load = () => {
-    fetch("/api/catalog")
+    fetch(`/api/catalog?t=${Date.now()}`)
       .then((r) => r.json())
       .then((data) => {
         const list = (data[bucket] || {})[category] || [];

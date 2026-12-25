@@ -19,7 +19,7 @@ export default function ModelsList() {
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const load = () => {
-    fetch("/api/catalog")
+    fetch(`/api/catalog?t=${Date.now()}`)
       .then((r) => r.json())
       .then((data) => setModels(data.models || []))
       .catch(() => setError("Failed to load catalog"));
